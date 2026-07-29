@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover">
+    <title>工资计算器 · 索尔思</title>
+    <style>
+        :root {
+            --bg: #f2f4f8;
+            --card-bg: #ffffff;
+            --primary: #3366ff;
+            --danger: #e63946;
+            --success: #2a9d8f;
+            --text: #1a1a2e;
+            --text-secondary: #5c6b7a;
+            --border: #dce0e8;
+            --radius: 14px;
+            --radius-sm: 10px;
+            --shadow-sm: 0 4px 12px rgba(0,0,0,0.04);
+            --font-mono: 'SF Mono', 'Cascadia Code', 'Consolas', 'Menlo', monospace;
+        }
+        * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif; background: var(--bg); color: var(--text); line-height:1.6; min-height:100vh; padding:12px 8px; display:flex; flex-direction:column; align-items:center; font-size:0.95rem; }
+        .container { max-width:560px; width:100%; display:flex; flex-direction:column; gap:14px; }
+        .card { background:var(--card-bg); border-radius:var(--radius); padding:16px 12px; box-shadow:var(--shadow-sm); border:1px solid var(--border); }
+        .header { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; }
+        .header h1 { font-size:1.4rem; font-weight:700; }
+        .cycle-nav { display:flex; align-items:center; gap:6px; font-weight:600; font-size:0.9rem; flex-wrap:wrap; }
+        .cycle-nav button { background:#fff; border:1px solid var(--border); border-radius:20px; padding:5px 12px; font-size:0.8rem; cursor:pointer; color:var(--text); white-space:nowrap; }
+        .cycle-nav button:active { transform:scale(0.95); background:#eef2ff; }
+        .today-btn { background:var(--primary)!important; color:#fff!important; border:none!important; }
+
+        .settings-toggle { display:flex; align-items:center; gap:8px; font-weight:600; font-size:1rem; cursor:pointer; user-select:none; color:var(--primary); }
+        .settings-panel { display:none; margin-top:12px; flex-direction:column; gap:16px; }
+        .settings-panel.open { display:flex; }
+        .settings-grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(140px,1fr)); gap:10px; }
+        .setting-item { display:flex; flex-direction:column; gap:3px; }
+        .setting-item label { font-size:0.78rem; font-weight:600; color:var(--text-secondary); }
+        .setting-item input { padding:8px 10px; border:1.5px solid var(--border); border-radius:var(--radius-sm); font-size:0.85rem; font-family:var(--font-mono); background:#fff; width:100%; }
+        .insurance-row { display:flex; gap:12px; flex-wrap:wrap; }
+        .insurance-group { flex:1; min-width:200px; background:#f8fafc; border-radius:12px; padding:12px; display:flex; flex-direction:column; gap:8px; }
+        .insurance-fields { display:flex; gap:8px; flex-wrap:wrap; }
+        .field-item { flex:1; min-width:80px; display:flex; flex-direction:column; gap:3px; }
+        .field-item label { font-size:0.72rem; font-weight:600; color:var(--text-secondary); }
+        .field-item input { padding:8px; border:1.5px solid var(--border); border-radius:var(--radius-sm); font-size:0.85rem; font-family:var(--font-mono); background:#fff; width:100%; }
+        .subsidy-chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:4px; }
+        .chip { background:#eef2ff; padding:5px 12px; border-radius:16px; font-size:0.75rem; font-weight:600; display:inline-flex; align-items:center; gap:4px; }
+        .chip .remove { cursor:pointer; color:var(--danger); font-weight:bold; }
+        .add-row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+        .add-row input { padding:6px 8px; border:1px solid #ddd; border-radius:8px; font-size:0.8rem; min-width:80px; flex:1; }
+
+        .calendar-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; font-weight:700; font-size:1rem; }
+        .calendar-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; text-align:center; }
+        .day-name { font-size:0.7rem; color:var(--text-secondary); padding:6px 0; font-weight:600; }
+        .day-cell { background:#f8f9fb; border-radius:10px; padding:4px 1px; min-height:68px; display:flex; flex-direction:column; justify-content:flex-start; align-items:center; font-size:0.8rem; cursor:pointer; border:1.5px solid transparent; transition:all 0.15s ease; color:var(--text); touch-action:manipulation; }
+        .day-cell:active { transform:scale(0.94); background:#eef2ff; border-color:var(--primary); }
+        .day-cell.outside { opacity:0.3; pointer-events:none; }
+        .day-cell.today { border:2px solid var(--primary); background:#fff; font-weight:700; box-shadow:0 0 0 2px rgba(51,102,255,0.15); }
+        .leave-day { background:#e9ecef!important; border-color:#ced4da!important; }
+        .double-day { background:#fff8e1!important; border-color:#ffca28!important; }
+        .holiday-day { background:#ffebee!important; border-color:#ef9a9a!important; }
+        .day-number { font-weight:700; font-size:0.8rem; line-height:1; height:16px; display:flex; align-items:center; justify-content:center; width:100%; }
+        .day-badge-area { height:18px; display:flex; flex-wrap:nowrap; justify-content:center; align-items:center; gap:1px; width:100%; overflow:hidden; margin:2px 0; }
+        .day-badge { font-size:0.55rem; padding:1px 4px; border-radius:6px; font-weight:700; white-space:nowrap; background:rgba(255,255,255,0.9); color:#333; line-height:1.2; }
+        .day-hours { font-size:0.65rem; color:var(--text-secondary); font-weight:600; font-family:var(--font-mono); height:16px; line-height:16px; display:flex; align-items:center; justify-content:center; width:100%; letter-spacing:-0.2px; }
+        .day-hours.empty { color:transparent; }
+
+        .context-menu { position:fixed; background:#fff; border-radius:16px; box-shadow:0 12px 32px rgba(0,0,0,0.12); padding:10px 0; z-index:1100; min-width:200px; display:none; flex-direction:column; }
+        .context-menu .menu-item { padding:10px 14px; font-size:0.8rem; cursor:pointer; display:flex; justify-content:space-between; align-items:center; }
+        .menu-item .record-info { flex:1; min-width:0; }
+        .menu-item .record-wage { color:var(--success); font-weight:700; font-family:var(--font-mono); margin-left:8px; white-space:nowrap; }
+        .menu-actions { display:flex; gap:2px; margin-left:6px; }
+        .menu-actions button { background:#f0f2f5; border:none; border-radius:6px; font-size:0.7rem; padding:3px 8px; cursor:pointer; }
+
+        .modal-overlay { position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.4); backdrop-filter:blur(4px); display:flex; align-items:center; justify-content:center; z-index:1200; padding:16px; }
+        .modal { background:#fff; border-radius:20px; padding:20px; width:100%; max-width:400px; max-height:90vh; overflow-y:auto; box-shadow:0 20px 40px rgba(0,0,0,0.25); display:flex; flex-direction:column; gap:14px; }
+        .modal-close { align-self:flex-end; background:none; border:none; font-size:1.5rem; cursor:pointer; color:var(--text-secondary); }
+        .form-row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+        .form-group { display:flex; flex-direction:column; gap:4px; flex:1; min-width:70px; }
+        .form-group label { font-size:0.75rem; font-weight:600; color:var(--text-secondary); }
+        .form-group input, .form-group select { padding:8px; border:1.5px solid var(--border); border-radius:10px; font-size:0.85rem; background:#fff; width:100%; }
+        .hidden { display:none!important; }
+        .btn { padding:10px 16px; border:none; border-radius:12px; font-weight:600; cursor:pointer; font-size:0.9rem; display:inline-flex; align-items:center; justify-content:center; gap:4px; }
+        .btn-primary { background:var(--primary); color:#fff; }
+        .btn-outline { background:#fff; border:1.5px solid var(--primary); color:var(--primary); }
+        .btn-sm { padding:6px 12px; font-size:0.8rem; border-radius:8px; }
+
+        .summary-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px; }
+        .summary-item { background:#f8fafc; border-radius:12px; padding:12px 14px; border-left:4px solid #6c7a9e; font-weight:500; }
+        .summary-item .label { font-size:0.75rem; color:var(--text-secondary); }
+        .summary-item .value { font-size:1.15rem; font-weight:700; font-family:var(--font-mono); line-height:1.3; }
+        .card-days,.card-hours { border-left-color:#6c7a9e; }
+        .card-normal { border-left-color:#7da87d; }
+        .card-overtime { border-left-color:#d4a373; }
+        .card-double { border-left-color:#e6c34a; }
+        .card-holiday { border-left-color:#e07a7a; }
+        .card-wage { border-left-color:#6399d9; }
+        .card-meal { border-left-color:#b392b0; }
+        .card-night { border-left-color:#6bbabf; }
+        .card-subsidy { border-left-color:#9582c4; }
+        .card-deduction { border-left-color:#e09191; }
+        .card-net { border-left-color:#2a9d8f; font-weight:700; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="card header">
+        <h1>📊 工资计算</h1>
+        <div class="cycle-nav">
+            <button onclick="shiftCycle(-1)">◀</button>
+            <span id="cycleLabel">--</span>
+            <button onclick="shiftCycle(1)">▶</button>
+            <button class="today-btn" onclick="resetCycle()">今天</button>
+        </div>
+    </div>
+    <div class="card">
+        <div class="settings-toggle" onclick="toggleSettings()"><span>⚙️ 参数与扣补设置</span><span id="settingsArrow">▼</span></div>
+        <div class="settings-panel" id="settingsPanel">
+            <div class="settings-grid">
+                <div class="setting-item"><label>底薪 (元)</label><input type="number" id="baseSalary" value="5000" step="100" onchange="saveSettings()"></div>
+                <div class="setting-item"><label>计薪天数</label><input type="number" id="divisor" value="21.75" step="0.01" onchange="saveSettings()"></div>
+                <div class="setting-item"><label>时薪 (自动)</label><input type="text" id="hourlyRate" readonly></div>
+                <div class="setting-item"><label>夜班补贴 (元/天)</label><input type="number" id="nightSubsidy" value="10" step="1" onchange="saveSettings()"></div>
+                <div class="setting-item"><label>饭补 ≥8h</label><input type="number" id="meal8" value="11" step="1" onchange="saveSettings()"></div>
+                <div class="setting-item"><label>饭补 ≥10h</label><input type="number" id="meal10" value="22" step="1" onchange="saveSettings()"></div>
+            </div>
+            <div class="insurance-row">
+                <div class="insurance-group"><div class="group-title">🏦 社保</div><div class="insurance-fields"><div class="field-item"><label>基数</label><input type="number" id="ssBase" value="4246" onchange="saveSettings()"></div><div class="field-item"><label>个人比例 (%)</label><input type="number" id="ssRate" value="10.4" step="0.1" onchange="saveSettings()"></div></div><div class="checkbox-item"><input type="checkbox" id="deductSS" checked onchange="saveSettings()"> 扣除社保</div></div>
+                <div class="insurance-group"><div class="group-title">🏠 公积金</div><div class="insurance-fields"><div class="field-item"><label>基数</label><input type="number" id="hfBase" value="2100" onchange="saveSettings()"></div><div class="field-item"><label>个人比例 (%)</label><input type="number" id="hfRate" value="5" step="0.5" onchange="saveSettings()"></div></div><div class="checkbox-item"><input type="checkbox" id="deductHF" checked onchange="saveSettings()"> 扣除公积金</div></div>
+            </div>
+            <div style="font-weight:600;">💰 个税</div>
+            <div class="settings-grid">
+                <div class="setting-item"><label>起征点 (元)</label><input type="number" id="taxThreshold" value="5000" step="100" onchange="saveSettings()"></div>
+                <div class="checkbox-item"><input type="checkbox" id="deductTax" onchange="saveSettings()"> 扣除个税</div>
+            </div>
+            <div style="font-weight:600;">🎁 其他补贴</div>
+            <div class="subsidy-chips" id="customSubsidyList"></div>
+            <div class="add-row"><input type="text" id="newSubsidyName" placeholder="补贴名称"><input type="number" id="newSubsidyAmount" placeholder="金额"><button class="btn btn-outline btn-sm" onclick="addSubsidy()">+</button></div>
+            <div style="font-weight:600;">📉 其他扣款</div>
+            <div class="subsidy-chips" id="customDeductionList"></div>
+            <div class="add-row"><input type="text" id="newDeductionName" placeholder="扣款名称"><input type="number" id="newDeductionAmount" placeholder="金额"><button class="btn btn-outline btn-sm" onclick="addDeduction()">+</button></div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="calendar-header"><span id="monthLabel"></span><span style="font-size:0.7rem;">长按标记节假日</span></div>
+        <div class="calendar-grid" id="calendarDays"></div>
+    </div>
+
+    <div class="card">
+        <h3 style="margin-bottom:12px;">📈 工资详情</h3>
+        <div class="summary-grid" id="summaryContainer"></div>
+        <div class="export-area" style="margin-top:8px; display:flex; justify-content:flex-end;"><button class="btn btn-outline btn-sm" onclick="exportRecords()">📋 导出文本</button></div>
+    </div>
+</div>
+
+<div class="context-menu" id="dayContextMenu">
+    <div class="menu-item" style="font-weight:700;">📅 <span id="menuDateLabel"></span></div>
+    <div id="menuRecordList"></div>
+    <div class="menu-item" id="toggleHolidayMenu" onclick="toggleHolidayFromMenu()">🏖️ 标记/取消节假日</div>
+</div>
+
+<div class="modal-overlay hidden" id="modalOverlay">
+    <div class="modal" id="recordModal">
+        <button class="modal-close" onclick="closeModal()">✕</button>
+        <h3 id="modalTitle">记录工时</h3>
+        <div class="form-group"><label>日期</label><input type="date" id="modalDate" readonly></div>
+        <div class="form-group"><label>类型</label>
+            <select id="modalType">
+                <option value="normal">正常 (1倍/1.5倍加班)</option>
+                <option value="double">双倍工资 (2倍)</option>
+                <option value="holiday">节假日 (3倍)</option>
+                <option value="leave">休假 (不计薪)</option>
+            </select>
+        </div>
+        <div class="checkbox-item"><input type="checkbox" id="modalNight"> 🌙 夜班</div>
+        <div id="splitModeRow" class="checkbox-item hidden"><input type="checkbox" id="useSplitMode"> 🔀 分段工时</div>
+        <div id="splitSection" class="hidden" style="background:#f8fafc;padding:10px;border-radius:12px;">
+            <div class="form-row">
+                <div class="form-group"><label>工时1 (h)</label><input type="number" id="hours1" step="0.1" min="0" placeholder="0.0"></div>
+                <div class="form-group"><label>倍率1</label><select id="rate1"><option value="1">1倍</option><option value="1.5">1.5倍</option><option value="2">2倍</option><option value="3">3倍</option></select></div>
+            </div>
+            <div class="form-row">
+                <div class="form-group"><label>工时2 (h)</label><input type="number" id="hours2" step="0.1" min="0" placeholder="0.0"></div>
+                <div class="form-group"><label>倍率2</label><select id="rate2"><option value="1">1倍</option><option value="1.5">1.5倍</option><option value="2">2倍</option><option value="3">3倍</option></select></div>
+            </div>
+            <small>各段独立归类，总工时=工时1+工时2</small>
+        </div>
+        <div class="form-group" id="singleHoursGroup"><label>总工时 (小时)</label><input type="number" id="modalHours" step="0.1" min="0" placeholder="如 8.5"></div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;">
+            <button class="btn btn-outline" onclick="closeModal()">取消</button>
+            <button class="btn btn-primary" onclick="saveRecord()">保存</button>
+        </div>
+        <input type="hidden" id="editRecordId">
+    </div>
+</div>
+
+<script>
+(function() {
+    const STORAGE_KEY = 'salary_cal_v20';
+    const defaultData = () => ({
+        settings: { baseSalary:5000, divisor:21.75, nightSubsidy:10, meal8:11, meal10:22, ssBase:4246, ssRate:10.4, hfBase:2100, hfRate:5, deductSS:true, deductHF:true, taxThreshold:5000, deductTax:false },
+        customSubsidies: [], customDeductions: [], records: [], holidays: [], cycleOffset:0
+    });
+    let data = defaultData();
+    let currentMenuDate = null;
+
+    function loadData() {
+        try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                data.settings = { ...defaultData().settings, ...(parsed.settings || {}) };
+                data.customSubsidies = parsed.customSubsidies || [];
+                data.customDeductions = parsed.customDeductions || [];
+                data.records = (parsed.records || []).map(r => ({
+                    id: r.id || 'r_'+Date.now(), date: r.date, splitMode: r.splitMode || false,
+                    hours1: r.hours1 || 0, rate1: r.rate1 || 1, hours2: r.hours2 || 0, rate2: r.rate2 || 1,
+                    hours: r.hours || 0, type: r.type || 'normal', isNight: r.isNight || false
+                }));
+                data.holidays = parsed.holidays || [];
+                data.cycleOffset = parsed.cycleOffset || 0;
+            }
+        } catch(e) { console.warn(e); }
+        saveData();
+    }
+    function saveData() { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }
+    function formatDate(d) { return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+
+    function getCycle() {
+        const now = new Date();
+        const base = cycleForDate(now);
+        if (data.cycleOffset) {
+            const start = new Date(base.start);
+            start.setMonth(start.getMonth() + data.cycleOffset);
+            return { start: new Date(start.getFullYear(), start.getMonth(), 26), end: new Date(start.getFullYear(), start.getMonth()+1, 25) };
+        }
+        return base;
+    }
+    function cycleForDate(d) { return d.getDate()>=26 ? { start:new Date(d.getFullYear(),d.getMonth(),26), end:new Date(d.getFullYear(),d.getMonth()+1,25) } : { start:new Date(d.getFullYear(),d.getMonth()-1,26), end:new Date(d.getFullYear(),d.getMonth(),25) }; }
+
+    window.shiftCycle = (delta) => { data.cycleOffset += delta; saveData(); renderAll(); };
+    window.resetCycle = () => { data.cycleOffset = 0; saveData(); renderAll(); };
+    function getHourlyRate() { return data.settings.baseSalary / data.settings.divisor / 8; }
+
+    function calcRecordBreakdown(rec) {
+        if (rec.splitMode) {
+            const h1=rec.hours1||0, r1=rec.rate1||1, h2=rec.hours2||0, r2=rec.rate2||1;
+            const map={1:'normal',1.5:'overtime',2:'double',3:'holiday'};
+            const bd={normal:0,overtime:0,double:0,holiday:0};
+            bd[map[r1]||'normal']+=h1; bd[map[r2]||'normal']+=h2;
+            return bd;
+        }
+        if (rec.type==='leave') return {normal:0,overtime:0,double:0,holiday:0};
+        if (rec.type==='double') return {normal:0,overtime:0,double:rec.hours||0,holiday:0};
+        if (rec.type==='holiday') return {normal:0,overtime:0,double:0,holiday:rec.hours||0};
+        const h=rec.hours||0;
+        return {normal:Math.min(h,8), overtime:Math.max(0,h-8), double:0, holiday:0};
+    }
+    function calcWage(rec,hr) {
+        if (rec.splitMode) return ((rec.hours1||0)*(rec.rate1||1)+(rec.hours2||0)*(rec.rate2||1))*hr;
+        if (rec.type==='leave') return 0;
+        if (rec.type==='double') return (rec.hours||0)*hr*2;
+        if (rec.type==='holiday') return (rec.hours||0)*hr*3;
+        const n=Math.min(rec.hours||0,8), o=Math.max(0,(rec.hours||0)-8);
+        return (n*1+o*1.5)*hr;
+    }
+    function calcTax(income, threshold) {
+        if (income<=threshold) return 0;
+        const taxable=income-threshold;
+        const brackets=[[3000,0.03,0],[12000,0.1,210],[25000,0.2,1410],[35000,0.25,2660],[55000,0.3,4410],[80000,0.35,7160],[Infinity,0.45,15160]];
+        for (let [limit,rate,ded] of brackets) if (taxable<=limit) return taxable*rate-ded;
+        return 0;
+    }
+
+    function renderAll() { updateSettingsDisplay(); renderCalendar(); renderSummary(); renderSubsidiesAndDeductions(); }
+
+    function updateSettingsDisplay() {
+        const s=data.settings;
+        document.getElementById('baseSalary').value=s.baseSalary;
+        document.getElementById('divisor').value=s.divisor;
+        document.getElementById('nightSubsidy').value=s.nightSubsidy;
+        document.getElementById('meal8').value=s.meal8;
+        document.getElementById('meal10').value=s.meal10;
+        document.getElementById('ssBase').value=s.ssBase;
+        document.getElementById('ssRate').value=s.ssRate;
+        document.getElementById('hfBase').value=s.hfBase;
+        document.getElementById('hfRate').value=s.hfRate;
+        document.getElementById('deductSS').checked=s.deductSS;
+        document.getElementById('deductHF').checked=s.deductHF;
+        document.getElementById('taxThreshold').value=s.taxThreshold;
+        document.getElementById('deductTax').checked=s.deductTax;
+        document.getElementById('hourlyRate').value='¥'+getHourlyRate().toFixed(2);
+        document.getElementById('cycleLabel').textContent=`${formatDate(getCycle().start)} ~ ${formatDate(getCycle().end)}`;
+    }
+
+    function renderCalendar() {
+        const cycle=getCycle(), start=new Date(cycle.start), end=new Date(cycle.end);
+        const days=[]; for(let d=new Date(start); d<=end; d.setDate(d.getDate()+1)) days.push(new Date(d));
+        const firstDay=days[0].getDay();
+        document.getElementById('monthLabel').textContent=`${end.getFullYear()}年${end.getMonth()+1}月`;
+        let html='';
+        ['日','一','二','三','四','五','六'].forEach(d=>html+=`<div class="day-name">${d}</div>`);
+        for(let i=0;i<firstDay;i++) html+='<div class="day-cell outside"></div>';
+        const todayStr=formatDate(new Date());
+        days.forEach(date=>{
+            const dateStr=formatDate(date);
+            const dayRecs=data.records.filter(r=>r.date===dateStr);
+            const totalHours=dayRecs.reduce((s,r)=>s+(r.hours||0),0);
+            const isHoliday=data.holidays.includes(dateStr);
+            const hasDouble=dayRecs.some(r=>r.type==='double');
+            const hasLeave=dayRecs.some(r=>r.type==='leave');
+            const hasNight=dayRecs.some(r=>r.isNight);
+            let cellClass='day-cell';
+            if(dateStr===todayStr) cellClass+=' today';
+            if(hasLeave) cellClass+=' leave-day';
+            else if(isHoliday) cellClass+=' holiday-day';
+            else if(hasDouble) cellClass+=' double-day';
+            let badgesHtml='';
+            if(isHoliday) badgesHtml+='<span class="day-badge" style="background:#ffcdd2;">节</span>';
+            if(hasDouble) badgesHtml+='<span class="day-badge" style="background:#fff9c4;">2倍</span>';
+            if(hasLeave) badgesHtml+='<span class="day-badge" style="background:#e0e0e0;">休</span>';
+            if(!isHoliday&&!hasDouble&&!hasLeave&&totalHours>0) badgesHtml+='<span class="day-badge" style="background:#c8e6c9;">班</span>';
+            if(hasNight&&totalHours>0) badgesHtml+='<span class="day-badge" style="background:#bbdefb;">夜</span>';
+            const hoursDisplay=totalHours>0?totalHours.toFixed(1)+'h':'';
+            html+=`<div class="${cellClass}" data-date="${dateStr}" onclick="handleDayClick('${dateStr}', event)" oncontextmenu="handleDayRightClick('${dateStr}', event); return false;">
+                <div class="day-number">${date.getDate()}</div>
+                <div class="day-badge-area">${badgesHtml||'&nbsp;'}</div>
+                <div class="day-hours${totalHours===0?' empty':''}">${hoursDisplay||'&nbsp;'}</div>
+            </div>`;
+        });
+        document.getElementById('calendarDays').innerHTML=html;
+    }
+
+    function renderSummary() {
+        const cycle=getCycle(), startStr=formatDate(cycle.start), endStr=formatDate(cycle.end);
+        const records=data.records.filter(r=>r.date>=startStr&&r.date<=endStr);
+        const hr=getHourlyRate(), s=data.settings;
+        let totalH=0, normalH=0, overtimeH=0, doubleH=0, holidayH=0, totalWage=0, totalMeal=0, totalNight=0;
+        const workedDates=new Set();
+        records.forEach(r=>{
+            const bd=calcRecordBreakdown(r);
+            const h=r.hours||0;
+            totalH+=h; normalH+=bd.normal; overtimeH+=bd.overtime; doubleH+=bd.double; holidayH+=bd.holiday;
+            totalWage+=calcWage(r,hr);
+            if(r.type!=='leave'||r.splitMode) {
+                if(h>=10) totalMeal+=s.meal10; else if(h>=8) totalMeal+=s.meal8;
+                if(r.isNight) totalNight+=s.nightSubsidy;
+                if(h>0) workedDates.add(r.date);
+            }
+        });
+        const daysWorked=workedDates.size;
+        const subsidySum=data.customSubsidies.reduce((a,c)=>a+c.amount,0);
+        const gross=totalWage+totalMeal+totalNight+subsidySum;
+        const ssDed=s.deductSS?s.ssBase*s.ssRate/100:0;
+        const hfDed=s.deductHF?s.hfBase*s.hfRate/100:0;
+        const tax=s.deductTax?calcTax(gross-ssDed-hfDed, s.taxThreshold):0;
+        const customDedSum=data.customDeductions.reduce((a,c)=>a+c.amount,0);
+        const net=gross-ssDed-hfDed-tax-customDedSum;
+        document.getElementById('summaryContainer').innerHTML=`
+            <div class="summary-item card-days"><span class="label">上班总天数</span><span class="value">${daysWorked} 天</span></div>
+            <div class="summary-item card-hours"><span class="label">总工时</span><span class="value">${totalH.toFixed(1)}h</span></div>
+            <div class="summary-item card-normal"><span class="label">正常工时</span><span class="value">${normalH.toFixed(1)}h</span></div>
+            <div class="summary-item card-overtime"><span class="label">平时加班</span><span class="value">${overtimeH.toFixed(1)}h</span></div>
+            <div class="summary-item card-double"><span class="label">双倍加班</span><span class="value">${doubleH.toFixed(1)}h</span></div>
+            <div class="summary-item card-holiday"><span class="label">节假日加班</span><span class="value">${holidayH.toFixed(1)}h</span></div>
+            <div class="summary-item card-wage"><span class="label">工资合计</span><span class="value">¥${totalWage.toFixed(2)}</span></div>
+            <div class="summary-item card-meal"><span class="label">饭补</span><span class="value">¥${totalMeal.toFixed(2)}</span></div>
+            <div class="summary-item card-night"><span class="label">夜班补贴</span><span class="value">¥${totalNight.toFixed(2)}</span></div>
+            ${data.customSubsidies.map(c=>`<div class="summary-item card-subsidy"><span class="label">${c.name}</span><span class="value">¥${c.amount.toFixed(2)}</span></div>`).join('')}
+            <div class="summary-item card-deduction"><span class="label">社保</span><span class="value">-¥${ssDed.toFixed(2)}</span></div>
+            <div class="summary-item card-deduction"><span class="label">公积金</span><span class="value">-¥${hfDed.toFixed(2)}</span></div>
+            ${s.deductTax?`<div class="summary-item card-deduction"><span class="label">个税</span><span class="value">-¥${tax.toFixed(2)}</span></div>`:''}
+            ${data.customDeductions.map(c=>`<div class="summary-item card-deduction"><span class="label">${c.name}</span><span class="value">-¥${c.amount.toFixed(2)}</span></div>`).join('')}
+            <div class="summary-item card-net" style="grid-column:span 2;"><span class="label">实发工资</span><span class="value">¥${net.toFixed(2)}</span></div>
+        `;
+    }
+
+    function renderSubsidiesAndDeductions() {
+        document.getElementById('customSubsidyList').innerHTML=data.customSubsidies.map(c=>`<span class="chip">${c.name} ¥${c.amount.toFixed(2)} <span class="remove" onclick="removeItem('subsidy','${c.id}')">×</span></span>`).join('')||'<span style="font-size:0.75rem;">无</span>';
+        document.getElementById('customDeductionList').innerHTML=data.customDeductions.map(c=>`<span class="chip">${c.name} ¥${c.amount.toFixed(2)} <span class="remove" onclick="removeItem('deduction','${c.id}')">×</span></span>`).join('')||'<span style="font-size:0.75rem;">无</span>';
+    }
+
+    window.addSubsidy = () => { const name=document.getElementById('newSubsidyName').value.trim(), amt=+document.getElementById('newSubsidyAmount').value; if(!name||isNaN(amt)||amt<0) return alert('请输入有效名称和金额'); data.customSubsidies.push({id:'s_'+Date.now(),name,amount:amt}); document.getElementById('newSubsidyName').value=''; document.getElementById('newSubsidyAmount').value=''; saveData(); renderAll(); };
+    window.addDeduction = () => { const name=document.getElementById('newDeductionName').value.trim(), amt=+document.getElementById('newDeductionAmount').value; if(!name||isNaN(amt)||amt<0) return alert('请输入有效名称和金额'); data.customDeductions.push({id:'d_'+Date.now(),name,amount:amt}); document.getElementById('newDeductionName').value=''; document.getElementById('newDeductionAmount').value=''; saveData(); renderAll(); };
+    window.removeItem = (type,id) => { if(type==='subsidy') data.customSubsidies=data.customSubsidies.filter(c=>c.id!==id); else data.customDeductions=data.customDeductions.filter(c=>c.id!==id); saveData(); renderAll(); };
+
+    function toggleHoliday(dateStr) { const idx=data.holidays.indexOf(dateStr); if(idx>=0) data.holidays.splice(idx,1); else data.holidays.push(dateStr); saveData(); }
+    window.toggleHolidayFromMenu = () => { if(currentMenuDate) { toggleHoliday(currentMenuDate); closeContextMenu(); renderAll(); } };
+    window.handleDayRightClick = (dateStr,event) => { event.preventDefault(); toggleHoliday(dateStr); renderAll(); };
+
+    window.handleDayClick = function(dateStr, event) {
+        event.stopPropagation();
+        const dayRecs = data.records.filter(r=>r.date===dateStr);
+        if(dayRecs.length===0) { openModalForNew(dateStr); return; }
+        currentMenuDate = dateStr;
+        const hr = getHourlyRate();
+        const menu = document.getElementById('dayContextMenu');
+        document.getElementById('menuDateLabel').textContent = dateStr;
+        document.getElementById('menuRecordList').innerHTML = dayRecs.map(r => {
+            const wage = calcWage(r, hr);
+            const typeName = {normal:'正常',double:'双倍',holiday:'节假日',leave:'休假'}[r.type]||r.type;
+            let desc = r.splitMode ? `分段 ${(r.hours||0).toFixed(1)}h` : `${(r.hours||0).toFixed(1)}h ${typeName}`;
+            return `<div class="menu-item">
+                <span class="record-info">${desc} ${r.isNight?'🌙':''}</span>
+                <span class="record-wage">¥${wage.toFixed(2)}</span>
+                <span class="menu-actions"><button onclick="editRecordFromMenu('${r.id}')">✎</button><button onclick="deleteRecordFromMenu('${r.id}')">🗑</button></span>
+            </div>`;
+        }).join('');
+        document.getElementById('toggleHolidayMenu').innerHTML = data.holidays.includes(dateStr) ? '🏖️ 取消节假日' : '🏖️ 标记为节假日';
+        menu.style.display = 'flex';
+        const rect = event.target.getBoundingClientRect();
+        menu.style.top = Math.min(rect.bottom + 4, window.innerHeight - 220) + 'px';
+        menu.style.left = Math.min(rect.left, window.innerWidth - 210) + 'px';
+        setTimeout(() => document.addEventListener('click', closeContextMenu, {once: true}), 10);
+    };
+    function closeContextMenu() { document.getElementById('dayContextMenu').style.display='none'; currentMenuDate=null; }
+    window.editRecordFromMenu = (id) => { closeContextMenu(); openModalForEdit(id); };
+    window.deleteRecordFromMenu = (id) => { if(!confirm('确定删除吗？')) return; data.records=data.records.filter(r=>r.id!==id); saveData(); renderAll(); closeContextMenu(); };
+
+    function openModalForNew(dateStr) {
+        document.getElementById('modalOverlay').classList.remove('hidden');
+        document.getElementById('modalDate').value=dateStr;
+        document.getElementById('editRecordId').value='';
+        document.getElementById('modalTitle').textContent=`添加记录 (${dateStr})`;
+        document.getElementById('modalType').value=data.holidays.includes(dateStr)?'holiday':'normal';
+        document.getElementById('modalNight').checked=false;
+        document.getElementById('useSplitMode').checked=false;
+        document.getElementById('splitSection').classList.add('hidden');
+        document.getElementById('singleHoursGroup').classList.remove('hidden');
+        document.getElementById('hours1').value=''; document.getElementById('rate1').value='1';
+        document.getElementById('hours2').value=''; document.getElementById('rate2').value='1';
+        updateSplitModeVisibility();
+    }
+    function openModalForEdit(recordId) {
+        const rec=data.records.find(r=>r.id===recordId); if(!rec) return;
+        document.getElementById('modalOverlay').classList.remove('hidden');
+        document.getElementById('modalDate').value=rec.date;
+        document.getElementById('editRecordId').value=rec.id;
+        document.getElementById('modalTitle').textContent=`编辑记录 (${rec.date})`;
+        document.getElementById('modalType').value=rec.type||'normal';
+        document.getElementById('modalNight').checked=rec.isNight||false;
+        document.getElementById('useSplitMode').checked=rec.splitMode||false;
+        document.getElementById('splitSection').classList.toggle('hidden', !rec.splitMode);
+        document.getElementById('singleHoursGroup').classList.toggle('hidden', rec.splitMode);
+        document.getElementById('modalHours').value=rec.hours;
+        document.getElementById('hours1').value=rec.hours1||0;
+        document.getElementById('rate1').value=rec.rate1||1;
+        document.getElementById('hours2').value=rec.hours2||0;
+        document.getElementById('rate2').value=rec.rate2||1;
+        updateSplitModeVisibility();
+    }
+    function updateSplitModeVisibility() {
+        const type = document.getElementById('modalType').value;
+        const night = document.getElementById('modalNight').checked;
+        const splitRow = document.getElementById('splitModeRow');
+        if (type === 'holiday' && night) {
+            splitRow.classList.remove('hidden');
+        } else {
+            splitRow.classList.add('hidden');
+            document.getElementById('useSplitMode').checked = false;
+            document.getElementById('splitSection').classList.add('hidden');
+            document.getElementById('singleHoursGroup').classList.remove('hidden');
+        }
+    }
+    document.getElementById('modalType').addEventListener('change', updateSplitModeVisibility);
+    document.getElementById('modalNight').addEventListener('change', updateSplitModeVisibility);
+    document.getElementById('useSplitMode').addEventListener('change', function() {
+        const split = this.checked;
+        document.getElementById('splitSection').classList.toggle('hidden', !split);
+        document.getElementById('singleHoursGroup').classList.toggle('hidden', split);
+    });
+    window.closeModal = () => document.getElementById('modalOverlay').classList.add('hidden');
+
+    window.saveRecord = () => {
+        const date=document.getElementById('modalDate').value;
+        const splitMode=document.getElementById('useSplitMode').checked;
+        const editId=document.getElementById('editRecordId').value;
+        let hours=0,hours1=0,rate1=1,hours2=0,rate2=1,type='normal';
+        const isNight=document.getElementById('modalNight').checked;
+        if(splitMode) {
+            hours1=parseFloat(document.getElementById('hours1').value)||0;
+            rate1=+document.getElementById('rate1').value;
+            hours2=parseFloat(document.getElementById('hours2').value)||0;
+            rate2=+document.getElementById('rate2').value;
+            hours=hours1+hours2; type='normal';
+        } else {
+            type=document.getElementById('modalType').value;
+            if(type==='leave') hours=0;
+            else { hours=parseFloat(document.getElementById('modalHours').value); if(isNaN(hours)||hours<0) return alert('请输入有效工时'); }
+        }
+        const record={id:editId||'r_'+Date.now(), date, hours, splitMode, hours1, rate1, hours2, rate2, type, isNight};
+        if(editId) { const idx=data.records.findIndex(r=>r.id===editId); if(idx>=0) data.records[idx]=record; }
+        else data.records.push(record);
+        saveData(); closeModal(); renderAll();
+    };
+
+    window.saveSettings = () => {
+        const s=data.settings;
+        s.baseSalary=+document.getElementById('baseSalary').value||5000;
+        s.divisor=+document.getElementById('divisor').value||21.75;
+        s.nightSubsidy=+document.getElementById('nightSubsidy').value||10;
+        s.meal8=+document.getElementById('meal8').value||11;
+        s.meal10=+document.getElementById('meal10').value||22;
+        s.ssBase=+document.getElementById('ssBase').value||4246;
+        s.ssRate=+document.getElementById('ssRate').value||10.4;
+        s.hfBase=+document.getElementById('hfBase').value||2100;
+        s.hfRate=+document.getElementById('hfRate').value||5;
+        s.deductSS=document.getElementById('deductSS').checked;
+        s.deductHF=document.getElementById('deductHF').checked;
+        s.taxThreshold=+document.getElementById('taxThreshold').value||5000;
+        s.deductTax=document.getElementById('deductTax').checked;
+        saveData(); renderAll();
+    };
+
+    window.toggleSettings = () => { const panel=document.getElementById('settingsPanel'); panel.classList.toggle('open'); document.getElementById('settingsArrow').textContent=panel.classList.contains('open')?'▲':'▼'; };
+
+    window.exportRecords = () => {
+        const cycle=getCycle();
+        const records=data.records.filter(r=>r.date>=formatDate(cycle.start)&&r.date<=formatDate(cycle.end));
+        const hr=getHourlyRate();
+        let text=`📅 结算周期：${formatDate(cycle.start)} 至 ${formatDate(cycle.end)}\n💵 底薪：${data.settings.baseSalary} 计薪天数：${data.settings.divisor} 时薪：¥${hr.toFixed(2)}\n\n`;
+        text+=`日期\t\t总工时\t正常\t加班\t双倍\t节日\t工资\t饭补\t夜补\n`;
+        records.sort((a,b)=>a.date.localeCompare(b.date)).forEach(r=>{
+            const bd=calcRecordBreakdown(r);
+            const wage=calcWage(r,hr);
+            const h=r.hours||0;
+            const meal=h>=10?data.settings.meal10:(h>=8?data.settings.meal8:0);
+            const night=r.isNight?data.settings.nightSubsidy:0;
+            text+=`${r.date}\t${h.toFixed(1)}\t${bd.normal.toFixed(1)}\t${bd.overtime.toFixed(1)}\t${bd.double.toFixed(1)}\t${bd.holiday.toFixed(1)}\t¥${wage.toFixed(2)}\t¥${meal}\t¥${night}\n`;
+        });
+        text+=`\n--- 汇总 ---\n${document.getElementById('summaryContainer').innerText}`;
+        const blob=new Blob([text],{type:'text/plain'});
+        const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+        a.download=`工资记录_${formatDate(cycle.start)}_${formatDate(cycle.end)}.txt`; a.click();
+    };
+
+    loadData(); renderAll();
+    document.getElementById('settingsPanel').classList.remove('open');
+    document.getElementById('settingsArrow').textContent='▼';
+})();
+</script>
+</body>
+</html>

@@ -3,9 +3,6 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <meta name="apple-mobile-web-app-title" content="工资计算">
     <title>工资计算器</title>
     <style>
         :root {
@@ -17,13 +14,14 @@
             --text-muted: #94a3b8;
             --border: #e8ecf1;
             --success: #22c55e;
-            --danger: #ef4444;
             --radius: 16px;
             --radius-sm: 10px;
             --radius-xs: 8px;
             --shadow-card: 0 1px 3px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.03);
             --shadow-modal: 0 20px 50px rgba(0,0,0,0.18);
             --font-mono: 'SF Mono', 'Cascadia Code', 'Consolas', 'Menlo', monospace;
+            --transition-fast: 0.15s ease;
+            --transition-smooth: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
         }
         * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
         body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif; background: var(--bg); color: var(--text); line-height:1.5; min-height:100vh; padding:10px 8px 24px; display:flex; flex-direction:column; align-items:center; font-size:0.9rem; -webkit-font-smoothing: antialiased; }
@@ -33,7 +31,7 @@
         .card-header { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; }
         .card-header h1 { font-size:1.2rem; font-weight:700; letter-spacing:-0.2px; display:flex; align-items:center; gap:5px; }
         .cycle-nav { display:flex; align-items:center; gap:4px; font-weight:600; font-size:0.82rem; background:#f8fafc; border-radius:20px; padding:3px; }
-        .cycle-nav button { background:transparent; border:none; border-radius:18px; padding:5px 10px; font-size:0.78rem; cursor:pointer; color:var(--text-secondary); transition:all 0.15s; white-space:nowrap; font-weight:500; }
+        .cycle-nav button { background:transparent; border:none; border-radius:18px; padding:5px 10px; font-size:0.78rem; cursor:pointer; color:var(--text-secondary); transition:var(--transition-fast); white-space:nowrap; font-weight:500; }
         .cycle-nav button:active { background:#e2e8f0; }
         .cycle-nav .today-btn { background:var(--primary)!important; color:#fff!important; font-weight:600; padding:5px 14px; }
         .cycle-nav .nav-arrow { font-size:0.7rem; padding:5px 8px; }
@@ -42,7 +40,7 @@
         .settings-trigger { display:flex; align-items:center; justify-content:space-between; cursor:pointer; user-select:none; padding:4px 0; opacity:0.8; transition:opacity 0.2s; }
         .settings-trigger:hover { opacity:1; }
         .settings-trigger span { font-weight:500; font-size:0.78rem; color:var(--text-muted); }
-        .settings-trigger .arrow { color:var(--text-muted); font-size:0.65rem; transition:transform 0.2s; }
+        .settings-trigger .arrow { color:var(--text-muted); font-size:0.65rem; transition:var(--transition-fast); }
         .settings-panel { display:none; margin-top:8px; flex-direction:column; gap:12px; }
         .settings-panel.open { display:flex; }
 
@@ -61,17 +59,16 @@
         .toggle-row { display:flex; align-items:center; gap:12px; font-size:0.75rem; font-weight:500; }
         .chip-row { display:flex; flex-wrap:wrap; gap:5px; }
         .chip { background:#f1f5f9; padding:4px 10px; border-radius:14px; font-size:0.7rem; font-weight:500; display:inline-flex; align-items:center; gap:4px; color:var(--text); }
-        .chip .del { cursor:pointer; color:var(--danger); font-weight:700; font-size:0.8rem; }
+        .chip .del { cursor:pointer; color:#ef4444; font-weight:700; font-size:0.8rem; }
         .add-row { display:flex; gap:6px; }
         .add-row input { padding:6px 8px; border:1.5px solid var(--border); border-radius:var(--radius-xs); font-size:0.75rem; flex:1; min-width:60px; background:#fafbfc; }
-        .add-row input:focus { outline:none; border-color:var(--primary); background:#fff; }
 
         .cal-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
         .cal-title { font-weight:700; font-size:0.9rem; }
         .cal-hint { font-size:0.65rem; color:var(--text-muted); }
         .cal-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:3px; text-align:center; }
         .cal-day-name { font-size:0.64rem; color:var(--text-muted); padding:5px 0 3px; font-weight:600; }
-        .cal-cell { background:#f8fafc; border-radius:8px; padding:3px 1px; min-height:62px; display:flex; flex-direction:column; justify-content:flex-start; align-items:center; font-size:0.75rem; cursor:pointer; border:1.5px solid transparent; transition:all 0.12s; position:relative; gap:1px; touch-action:manipulation; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+        .cal-cell { background:#f8fafc; border-radius:8px; padding:3px 1px; min-height:62px; display:flex; flex-direction:column; justify-content:flex-start; align-items:center; font-size:0.75rem; cursor:pointer; border:1.5px solid transparent; transition:all 0.12s; position:relative; gap:1px; }
         .cal-cell:active { transform:scale(0.95); background:#eef2ff; }
         .cal-cell.other-month { opacity:0.25; pointer-events:none; }
         .cal-cell.today { background:#fff; border-color:var(--primary); box-shadow:0 0 0 2px rgba(79,110,247,0.12); font-weight:700; }
@@ -102,55 +99,71 @@
         .border-subsidy { border-left-color:#9582c4; }
         .border-deduct { border-left-color:#e09191; }
 
-        .ctx-menu { position:fixed; background:#fff; border-radius:14px; box-shadow:0 12px 32px rgba(0,0,0,0.14); padding:6px 0; z-index:1100; min-width:190px; display:none; flex-direction:column; }
+        /* 菜单动画 */
+        .ctx-menu {
+            position:fixed; background:#fff; border-radius:14px;
+            box-shadow:0 12px 32px rgba(0,0,0,0.14); padding:6px 0;
+            z-index:1100; min-width:190px;
+            display:flex; flex-direction:column;
+            opacity:0; transform:scale(0.92);
+            pointer-events:none;
+            transition: opacity var(--transition-smooth), transform var(--transition-smooth);
+        }
+        .ctx-menu.active {
+            opacity:1; transform:scale(1); pointer-events:auto;
+        }
         .ctx-menu .ctx-item { padding:9px 14px; font-size:0.78rem; cursor:pointer; display:flex; justify-content:space-between; align-items:center; }
-        .ctx-menu .ctx-item:hover { background:#f8fafc; }
         .ctx-item .ctx-wage { color:var(--success); font-weight:700; font-family:var(--font-mono); font-size:0.75rem; }
-        .ctx-actions button { background:#f1f5f9; border:none; border-radius:5px; font-size:0.65rem; padding:3px 7px; cursor:pointer; color:var(--text-secondary); margin-left:2px; }
-        .ctx-actions button:hover { background:#e2e8f0; }
+        .ctx-actions button { background:#f1f5f9; border:none; border-radius:5px; font-size:0.65rem; padding:3px 7px; cursor:pointer; color:var(--text-secondary); }
 
-        .modal-overlay { position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(15,23,42,0.45); backdrop-filter:blur(3px); display:flex; align-items:center; justify-content:center; z-index:1200; padding:16px; }
-        .modal { background:#fff; border-radius:20px; padding:18px; width:100%; max-width:380px; max-height:85vh; overflow-y:auto; box-shadow:var(--shadow-modal); display:flex; flex-direction:column; gap:12px; }
-        .modal-close { align-self:flex-end; background:none; border:none; font-size:1.3rem; cursor:pointer; color:var(--text-muted); padding:4px 8px; border-radius:8px; }
-        .modal-close:hover { background:#f1f5f9; }
+        /* 模态框 */
+        .modal-overlay {
+            position:fixed; top:0; left:0; width:100%; height:100%;
+            background:rgba(15,23,42,0.45); backdrop-filter:blur(3px);
+            display:flex; align-items:center; justify-content:center;
+            z-index:1200; padding:16px;
+            opacity:0; pointer-events:none;
+            transition: opacity var(--transition-smooth);
+        }
+        .modal-overlay.active { opacity:1; pointer-events:auto; }
+        .modal {
+            background:#fff; border-radius:20px; padding:18px;
+            width:100%; max-width:380px; max-height:80vh; overflow-y:auto;
+            box-shadow:var(--shadow-modal); display:flex; flex-direction:column; gap:12px;
+            transform: scale(0.95);
+            transition: transform var(--transition-smooth);
+        }
+        .modal-overlay.active .modal { transform: scale(1); }
+        .modal-close { align-self:flex-end; background:none; border:none; font-size:1.3rem; cursor:pointer; color:var(--text-muted); }
         .form-row { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
         .form-group { display:flex; flex-direction:column; gap:3px; flex:1; min-width:60px; }
         .form-group label { font-size:0.68rem; font-weight:600; color:var(--text-muted); }
         .form-group input, .form-group select { padding:7px; border:1.5px solid var(--border); border-radius:8px; font-size:0.8rem; background:#fafbfc; width:100%; }
-        .form-group input:focus, .form-group select:focus { outline:none; border-color:var(--primary); background:#fff; }
         .hidden { display:none!important; }
         .btn { padding:9px 16px; border:none; border-radius:10px; font-weight:600; cursor:pointer; font-size:0.82rem; display:inline-flex; align-items:center; justify-content:center; gap:3px; transition:all 0.15s; }
         .btn-primary { background:var(--primary); color:#fff; }
-        .btn-primary:active { transform:scale(0.97); }
         .btn-outline { background:#fff; border:1.5px solid var(--border); color:var(--text); }
-        .btn-outline:active { background:#f8fafc; }
         .btn-sm { padding:5px 10px; font-size:0.7rem; border-radius:7px; }
-        .btn-danger { background:var(--danger); color:#fff; }
-        .export-row { display:flex; justify-content:flex-end; margin-top:4px; gap:6px; }
-
-        .toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(80px); background:#1e293b; color:#fff; padding:10px 20px; border-radius:10px; font-size:0.8rem; z-index:2000; opacity:0; transition:all 0.3s; pointer-events:none; }
-        .toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
-
-        .offline-badge { display:none; background:var(--danger); color:#fff; font-size:0.65rem; padding:2px 8px; border-radius:10px; font-weight:600; }
-        body.offline .offline-badge { display:inline-block; }
+        .export-row { display:flex; justify-content:flex-end; margin-top:4px; }
+        .backup-row { display:flex; gap:8px; margin-top:8px; }
     </style>
 </head>
 <body>
 <div class="container">
     <div class="card card-header">
-        <h1>📊 工资计算 <span class="offline-badge" id="offlineBadge">离线</span></h1>
+        <h1>📊 工资计算</h1>
         <div class="cycle-nav">
-            <button class="nav-arrow" onclick="shiftCycle(-1)" aria-label="上一周期">◀</button>
+            <button class="nav-arrow" onclick="App.shiftCycle(-1)">◀</button>
             <span class="cycle-label" id="cycleLabel">--</span>
-            <button class="nav-arrow" onclick="shiftCycle(1)" aria-label="下一周期">▶</button>
-            <button class="today-btn" onclick="resetCycle()">今天</button>
+            <button class="nav-arrow" onclick="App.shiftCycle(1)">▶</button>
+            <button class="today-btn" onclick="App.resetCycle()">今天</button>
         </div>
     </div>
 
     <div class="card">
         <div class="cal-header">
             <span class="cal-title" id="monthLabel"></span>
-            <span class="cal-hint">点击添加/编辑 · 长按标记节假日</span>
+            <span class="cal-hint">长按标记节假日</span>
         </div>
         <div class="cal-grid" id="calendarDays"></div>
         <div class="hours-summary" id="hoursSummaryArea"></div>
@@ -159,58 +172,55 @@
     <div class="card">
         <h3 style="font-size:0.85rem;font-weight:700;margin-bottom:6px;">💵 工资明细</h3>
         <div class="wage-grid" id="summaryContainer"></div>
-        <div class="export-row">
-            <button class="btn btn-sm btn-outline" onclick="copySummary()">📋 复制汇总</button>
-            <button class="btn btn-sm btn-outline" onclick="exportRecords()">💾 导出文本</button>
-            <button class="btn btn-sm btn-outline" onclick="exportBackup()">☁️ 导出备份</button>
-            <button class="btn btn-sm btn-outline" onclick="importBackup()">📂 导入备份</button>
-        </div>
+        <div class="export-row"><button class="btn btn-sm btn-outline" onclick="App.exportText()">📋 导出文本</button></div>
     </div>
 
     <div class="card" style="padding:10px 14px;">
-        <div class="settings-trigger" onclick="toggleSettings()" role="button" tabindex="0">
+        <div class="settings-trigger" onclick="App.toggleSettings()">
             <span>⚙️ 参数与扣补设置</span>
             <span class="arrow" id="settingsArrow">▼</span>
         </div>
         <div class="settings-panel" id="settingsPanel">
             <div class="setting-row">
-                <div class="setting-field"><label>底薪</label><input type="number" id="baseSalary" value="5000" step="100" onchange="saveSettings()"></div>
-                <div class="setting-field"><label>计薪天数</label><input type="number" id="divisor" value="21.75" step="0.01" onchange="saveSettings()"></div>
+                <div class="setting-field"><label>底薪</label><input type="number" id="baseSalary" value="5000" step="100" onchange="App.debouncedSaveSettings()"></div>
+                <div class="setting-field"><label>计薪天数</label><input type="number" id="divisor" value="21.75" step="0.01" onchange="App.debouncedSaveSettings()"></div>
                 <div class="setting-field"><label>时薪</label><input type="text" id="hourlyRate" readonly></div>
-                <div class="setting-field"><label>夜班补贴</label><input type="number" id="nightSubsidy" value="10" step="1" onchange="saveSettings()"></div>
-                <div class="setting-field"><label>饭补≥8h</label><input type="number" id="meal8" value="11" step="1" onchange="saveSettings()"></div>
-                <div class="setting-field"><label>饭补≥10h</label><input type="number" id="meal10" value="22" step="1" onchange="saveSettings()"></div>
+                <div class="setting-field"><label>夜班补贴</label><input type="number" id="nightSubsidy" value="10" step="1" onchange="App.debouncedSaveSettings()"></div>
+                <div class="setting-field"><label>饭补≥8h</label><input type="number" id="meal8" value="11" step="1" onchange="App.debouncedSaveSettings()"></div>
+                <div class="setting-field"><label>饭补≥10h</label><input type="number" id="meal10" value="22" step="1" onchange="App.debouncedSaveSettings()"></div>
             </div>
             <div class="insurance-duo">
-                <div class="insurance-box"><div class="box-title">🏦 社保</div><div class="insurance-fields"><div class="fld"><label>基数</label><input type="number" id="ssBase" value="4246" onchange="saveSettings()"></div><div class="fld"><label>比例%</label><input type="number" id="ssRate" value="10.4" step="0.1" onchange="saveSettings()"></div></div><label class="toggle-row"><input type="checkbox" id="deductSS" checked onchange="saveSettings()">扣除</label></div>
-                <div class="insurance-box"><div class="box-title">🏠 公积金</div><div class="insurance-fields"><div class="fld"><label>基数</label><input type="number" id="hfBase" value="2100" onchange="saveSettings()"></div><div class="fld"><label>比例%</label><input type="number" id="hfRate" value="5" step="0.5" onchange="saveSettings()"></div></div><label class="toggle-row"><input type="checkbox" id="deductHF" checked onchange="saveSettings()">扣除</label></div>
+                <div class="insurance-box"><div class="box-title">🏦 社保</div><div class="insurance-fields"><div class="fld"><label>基数</label><input type="number" id="ssBase" value="4246" onchange="App.debouncedSaveSettings()"></div><div class="fld"><label>比例%</label><input type="number" id="ssRate" value="10.4" step="0.1" onchange="App.debouncedSaveSettings()"></div></div><label class="toggle-row"><input type="checkbox" id="deductSS" checked onchange="App.debouncedSaveSettings()">扣除</label></div>
+                <div class="insurance-box"><div class="box-title">🏠 公积金</div><div class="insurance-fields"><div class="fld"><label>基数</label><input type="number" id="hfBase" value="2100" onchange="App.debouncedSaveSettings()"></div><div class="fld"><label>比例%</label><input type="number" id="hfRate" value="5" step="0.5" onchange="App.debouncedSaveSettings()"></div></div><label class="toggle-row"><input type="checkbox" id="deductHF" checked onchange="App.debouncedSaveSettings()">扣除</label></div>
             </div>
             <div class="setting-row">
-                <div class="setting-field"><label>个税起征点</label><input type="number" id="taxThreshold" value="5000" step="100" onchange="saveSettings()"></div>
-                <div class="setting-field"><label></label><label class="toggle-row" style="margin-top:14px;"><input type="checkbox" id="deductTax" onchange="saveSettings()">扣除个税(简化)</label></div>
+                <div class="setting-field"><label>个税起征点</label><input type="number" id="taxThreshold" value="5000" step="100" onchange="App.debouncedSaveSettings()"></div>
+                <div class="setting-field"><label></label><label class="toggle-row" style="margin-top:14px;"><input type="checkbox" id="deductTax" onchange="App.debouncedSaveSettings()">扣除个税</label></div>
             </div>
             <div><strong style="font-size:0.72rem;">🎁 其他补贴</strong></div>
             <div class="chip-row" id="customSubsidyList"></div>
-            <div class="add-row"><input type="text" id="newSubsidyName" placeholder="名称"><input type="number" id="newSubsidyAmount" placeholder="金额"><button class="btn btn-sm btn-outline" onclick="addSubsidy()">+</button></div>
+            <div class="add-row"><input type="text" id="newSubsidyName" placeholder="名称"><input type="number" id="newSubsidyAmount" placeholder="金额"><button class="btn btn-sm btn-outline" onclick="App.addSubsidy()">+</button></div>
             <div><strong style="font-size:0.72rem;">📉 其他扣款</strong></div>
             <div class="chip-row" id="customDeductionList"></div>
-            <div class="add-row"><input type="text" id="newDeductionName" placeholder="名称"><input type="number" id="newDeductionAmount" placeholder="金额"><button class="btn btn-sm btn-outline" onclick="addDeduction()">+</button></div>
-            <div style="border-top:1px solid var(--border); padding-top:8px; margin-top:4px;">
-                <button class="btn btn-sm btn-danger" onclick="clearAllData()">🗑️ 清空所有数据</button>
+            <div class="add-row"><input type="text" id="newDeductionName" placeholder="名称"><input type="number" id="newDeductionAmount" placeholder="金额"><button class="btn btn-sm btn-outline" onclick="App.addDeduction()">+</button></div>
+            <div class="backup-row">
+                <button class="btn btn-sm btn-outline" onclick="App.exportBackup()">📤 导出备份</button>
+                <button class="btn btn-sm btn-outline" onclick="document.getElementById('importFile').click()">📥 导入备份</button>
+                <input type="file" id="importFile" accept=".json" style="display:none" onchange="App.importBackup(this)">
             </div>
         </div>
     </div>
 </div>
 
-<div class="ctx-menu" id="dayContextMenu" role="menu">
-    <div class="ctx-item" style="font-weight:700; cursor:default;"><span id="menuDateLabel"></span></div>
+<div class="ctx-menu" id="dayContextMenu">
+    <div class="ctx-item" style="font-weight:700;">📅 <span id="menuDateLabel"></span></div>
     <div id="menuRecordList"></div>
-    <div class="ctx-item" id="toggleHolidayMenu" onclick="toggleHolidayFromMenu()" role="menuitem">🏖️ 标记/取消节假日</div>
+    <div class="ctx-item" id="toggleHolidayMenu" onclick="App.toggleHolidayFromMenu()">🏖️ 标记/取消节假日</div>
 </div>
 
-<div class="modal-overlay hidden" id="modalOverlay">
+<div class="modal-overlay" id="modalOverlay">
     <div class="modal">
-        <button class="modal-close" onclick="closeModal()" aria-label="关闭">✕</button>
+        <button class="modal-close" onclick="App.closeModal()">✕</button>
         <h3 style="font-size:0.9rem;" id="modalTitle">记录工时</h3>
         <div class="form-group"><label>日期</label><input type="date" id="modalDate" readonly></div>
         <div class="form-group"><label>类型</label>
@@ -224,225 +234,116 @@
         <label class="toggle-row"><input type="checkbox" id="modalNight"> 🌙 夜班</label>
         <div id="splitModeRow" class="hidden"><label class="toggle-row"><input type="checkbox" id="useSplitMode"> 🔀 分段工时</label></div>
         <div id="splitSection" class="hidden" style="background:#f8fafc;padding:8px;border-radius:8px;">
-            <div class="form-row"><div class="form-group"><label>工时1 (≤24)</label><input type="number" id="hours1" step="0.1" min="0" max="24" placeholder="0"></div><div class="form-group"><label>倍率</label><select id="rate1"><option value="1">1</option><option value="1.5">1.5</option><option value="2">2</option><option value="3">3</option></select></div></div>
-            <div class="form-row"><div class="form-group"><label>工时2 (≤24)</label><input type="number" id="hours2" step="0.1" min="0" max="24" placeholder="0"></div><div class="form-group"><label>倍率</label><select id="rate2"><option value="1">1</option><option value="1.5">1.5</option><option value="2">2</option><option value="3">3</option></select></div></div>
+            <div class="form-row"><div class="form-group"><label>工时1</label><input type="number" id="hours1" step="0.1" min="0" placeholder="0" onfocus="this.scrollIntoView({block:'center',behavior:'smooth'})"></div><div class="form-group"><label>倍率</label><select id="rate1"><option value="1">1</option><option value="1.5">1.5</option><option value="2">2</option><option value="3">3</option></select></div></div>
+            <div class="form-row"><div class="form-group"><label>工时2</label><input type="number" id="hours2" step="0.1" min="0" placeholder="0" onfocus="this.scrollIntoView({block:'center',behavior:'smooth'})"></div><div class="form-group"><label>倍率</label><select id="rate2"><option value="1">1</option><option value="1.5">1.5</option><option value="2">2</option><option value="3">3</option></select></div></div>
         </div>
-        <div class="form-group" id="singleHoursGroup"><label>总工时 (≤24)</label><input type="number" id="modalHours" step="0.1" min="0" max="24" placeholder="如 8.5"></div>
-        <div style="display:flex;gap:6px;justify-content:flex-end;"><button class="btn btn-outline" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="saveRecord()">保存</button></div>
+        <div class="form-group" id="singleHoursGroup"><label>总工时</label><input type="number" id="modalHours" step="0.1" min="0" placeholder="如 8.5" onfocus="this.scrollIntoView({block:'center',behavior:'smooth'})"></div>
+        <div style="display:flex;gap:6px;justify-content:flex-end;"><button class="btn btn-outline" onclick="App.closeModal()">取消</button><button class="btn btn-primary" onclick="App.saveRecord()">保存</button></div>
         <input type="hidden" id="editRecordId">
     </div>
 </div>
 
-<div class="toast" id="toast"></div>
-<input type="file" id="importFile" accept=".json" class="hidden" onchange="handleImportFile(event)">
-
 <script>
 (function() {
-    'use strict';
+    const STORAGE_KEY = 'salary_cal_v28';
 
-    // ===== 常量与存储 =====
-    const STORAGE_KEY = 'salary_cal_v26';
-    const MAX_HOURS = 24;
-    const MAX_HOURS_PER_SEGMENT = 24;
+    class Store {
+        constructor(key, defaults) {
+            this.key = key;
+            this.defaults = defaults;
+            this.data = this.load();
+        }
+        load() {
+            try {
+                const raw = localStorage.getItem(this.key);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    return { ...this.defaults(), ...parsed, settings: { ...this.defaults().settings, ...(parsed.settings || {}) },
+                        records: (parsed.records || []).map(r => ({
+                            id: r.id || 'r_' + Date.now(),
+                            date: r.date, splitMode: r.splitMode || false,
+                            hours1: r.hours1 || 0, rate1: r.rate1 || 1,
+                            hours2: r.hours2 || 0, rate2: r.rate2 || 1,
+                            hours: r.hours || 0, type: r.type || 'normal',
+                            isNight: r.isNight || false
+                        })),
+                        holidays: parsed.holidays || [],
+                        cycleOffset: parsed.cycleOffset || 0
+                    };
+                }
+            } catch (e) { console.warn('数据加载失败', e); }
+            return this.defaults();
+        }
+        save() { localStorage.setItem(this.key, JSON.stringify(this.data)); }
+    }
 
-    // ===== 默认数据工厂 =====
-    const D = () => ({
-        settings: {
-            baseSalary: 5000, divisor: 21.75,
-            nightSubsidy: 10, meal8: 11, meal10: 22,
-            ssBase: 4246, ssRate: 10.4, hfBase: 2100, hfRate: 5,
-            deductSS: true, deductHF: true,
-            taxThreshold: 5000, deductTax: false
-        },
-        customSubsidies: [],
-        customDeductions: [],
-        records: [],
-        holidays: [],
-        cycleOffset: 0
+    const defaultData = () => ({
+        settings: { baseSalary:5000, divisor:21.75, nightSubsidy:10, meal8:11, meal10:22, ssBase:4246, ssRate:10.4, hfBase:2100, hfRate:5, deductSS:true, deductHF:true, taxThreshold:5000, deductTax:false },
+        customSubsidies: [], customDeductions: [], records: [], holidays: [], cycleOffset:0
     });
 
-    // ===== 状态 =====
-    let data = D();
+    const store = new Store(STORAGE_KEY, defaultData);
     let menuDate = null;
     let longPressTimer = null;
-    let clickSuppressed = false; // 长按后抑制 click
+    let longPressStartPos = { x: 0, y: 0 };
 
-    // ===== 工具函数 =====
-    function genId(prefix) {
-        if (typeof crypto !== 'undefined' && crypto.randomUUID) {
-            return prefix + '_' + crypto.randomUUID();
+    const formatDate = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    const getCycle = () => {
+        const now = new Date();
+        const base = cycleForDate(now);
+        if (store.data.cycleOffset) {
+            const start = new Date(base.start);
+            start.setMonth(start.getMonth() + store.data.cycleOffset);
+            return { start: new Date(start.getFullYear(), start.getMonth(), 26), end: new Date(start.getFullYear(), start.getMonth()+1, 25) };
         }
-        return prefix + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
-    }
+        return base;
+    };
+    const cycleForDate = d => d.getDate()>=26 ? { start:new Date(d.getFullYear(),d.getMonth(),26), end:new Date(d.getFullYear(),d.getMonth()+1,25) } : { start:new Date(d.getFullYear(),d.getMonth()-1,26), end:new Date(d.getFullYear(),d.getMonth(),25) };
+    const hourlyRate = () => store.data.settings.baseSalary / store.data.settings.divisor / 8;
 
-    function escapeHtml(str) {
-        const div = document.createElement('div');
-        div.textContent = String(str);
-        return div.innerHTML;
-    }
-
-    function showToast(msg) {
-        const t = document.getElementById('toast');
-        t.textContent = msg;
-        t.classList.add('show');
-        setTimeout(() => t.classList.remove('show'), 2000);
-    }
-
-    // ===== 持久化 =====
-    function load() {
-        try {
-            const r = localStorage.getItem(STORAGE_KEY);
-            if (r) {
-                const p = JSON.parse(r);
-                data.settings = { ...D().settings, ...(p.settings || {}) };
-                data.customSubsidies = p.customSubsidies || [];
-                data.customDeductions = p.customDeductions || [];
-                data.records = (p.records || []).map(r => ({
-                    id: r.id || genId('r'),
-                    date: r.date,
-                    splitMode: r.splitMode || false,
-                    hours1: r.hours1 || 0,
-                    rate1: r.rate1 || 1,
-                    hours2: r.hours2 || 0,
-                    rate2: r.rate2 || 1,
-                    hours: r.hours || 0,
-                    type: r.type || 'normal',
-                    isNight: r.isNight || false
-                }));
-                data.holidays = p.holidays || [];
-                data.cycleOffset = p.cycleOffset || 0;
-            }
-        } catch (e) {
-            console.warn('[load] 数据加载失败:', e);
+    const breakdownRecord = rec => {
+        if (rec.splitMode) {
+            const h1=rec.hours1||0, r1=rec.rate1||1, h2=rec.hours2||0, r2=rec.rate2||1;
+            const map = {1:'normal',1.5:'overtime',2:'double',3:'holiday'};
+            const breakdown = { normal:0, overtime:0, double:0, holiday:0 };
+            breakdown[map[r1]||'normal'] += h1;
+            breakdown[map[r2]||'normal'] += h2;
+            return breakdown;
         }
-        save(); // 确保存储最新结构
-    }
-
-    function save() {
-        try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-        } catch (e) {
-            if (e.name === 'QuotaExceededError' || e.code === 22) {
-                alert('⚠️ 存储空间已满，请导出备份后清理数据');
-            } else {
-                console.error('[save] 保存失败:', e);
-            }
-        }
-    }
-
-    // ===== 日期工具 =====
-    function fmt(d) {
-        return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-    }
-
-    // 当前日期所在的计薪周期
-    function cf(d) {
-        if (d.getDate() >= 26) {
-            return {
-                start: new Date(d.getFullYear(), d.getMonth(), 26),
-                end: new Date(d.getFullYear(), d.getMonth() + 1, 25)
-            };
-        }
-        return {
-            start: new Date(d.getFullYear(), d.getMonth() - 1, 26),
-            end: new Date(d.getFullYear(), d.getMonth(), 25)
-        };
-    }
-
-    function cyc() {
-        const n = new Date();
-        const b = cf(n);
-        if (data.cycleOffset) {
-            const s = new Date(b.start);
-            s.setMonth(s.getMonth() + data.cycleOffset);
-            return {
-                start: new Date(s.getFullYear(), s.getMonth(), 26),
-                end: new Date(s.getFullYear(), s.getMonth() + 1, 25)
-            };
-        }
-        return b;
-    }
-
-    // ===== 周期导航 =====
-    window.shiftCycle = function(d) {
-        data.cycleOffset += d;
-        save();
-        render();
+        if (rec.type==='leave') return { normal:0, overtime:0, double:0, holiday:0 };
+        if (rec.type==='double') return { normal:0, overtime:0, double:rec.hours||0, holiday:0 };
+        if (rec.type==='holiday') return { normal:0, overtime:0, double:0, holiday:rec.hours||0 };
+        const h = rec.hours||0;
+        return { normal:Math.min(h,8), overtime:Math.max(0, h-8), double:0, holiday:0 };
     };
 
-    window.resetCycle = function() {
-        data.cycleOffset = 0;
-        save();
-        render();
+    const calcWage = (rec, rate) => {
+        if (rec.splitMode) return ((rec.hours1||0)*(rec.rate1||1)+(rec.hours2||0)*(rec.rate2||1))*rate;
+        if (rec.type==='leave') return 0;
+        if (rec.type==='double') return (rec.hours||0)*rate*2;
+        if (rec.type==='holiday') return (rec.hours||0)*rate*3;
+        const normal = Math.min(rec.hours||0,8), overtime = Math.max(0,(rec.hours||0)-8);
+        return (normal*1 + overtime*1.5)*rate;
     };
 
-    // ===== 核心计算 =====
-    function hr() {
-        return data.settings.baseSalary / data.settings.divisor / 8;
-    }
-
-    // 将记录分解为 normal/overtime/double/holiday 工时
-    function bd(rec) {
-        if (rec.splitMode) {
-            const h1 = Math.max(0, rec.hours1 || 0);
-            const r1 = rec.rate1 || 1;
-            const h2 = Math.max(0, rec.hours2 || 0);
-            const r2 = rec.rate2 || 1;
-            const m = { 1: 'normal', 1.5: 'overtime', 2: 'double', 3: 'holiday' };
-            const b = { normal: 0, overtime: 0, double: 0, holiday: 0 };
-            b[m[r1] || 'normal'] += h1;
-            b[m[r2] || 'normal'] += h2;
-            return b;
-        }
-        if (rec.type === 'leave') return { normal: 0, overtime: 0, double: 0, holiday: 0 };
-        if (rec.type === 'double') return { normal: 0, overtime: 0, double: rec.hours || 0, holiday: 0 };
-        if (rec.type === 'holiday') return { normal: 0, overtime: 0, double: 0, holiday: rec.hours || 0 };
-        const h = Math.max(0, rec.hours || 0);
-        return { normal: Math.min(h, 8), overtime: Math.max(0, h - 8), double: 0, holiday: 0 };
-    }
-
-    // 单条记录工资
-    function wg(rec, h) {
-        if (rec.splitMode) {
-            return ((rec.hours1 || 0) * (rec.rate1 || 1) + (rec.hours2 || 0) * (rec.rate2 || 1)) * h;
-        }
-        if (rec.type === 'leave') return 0;
-        if (rec.type === 'double') return (rec.hours || 0) * h * 2;
-        if (rec.type === 'holiday') return (rec.hours || 0) * h * 3;
-        const n = Math.min(Math.max(0, rec.hours || 0), 8);
-        const o = Math.max(0, (rec.hours || 0) - 8);
-        return (n * 1 + o * 1.5) * h;
-    }
-
-    // 个税（简化版：按月收入档位）
-    function tx(inc, th) {
-        if (inc <= th) return 0;
-        const t = inc - th;
-        const brackets = [
-            [3000,   0.03, 0],
-            [12000,  0.10, 210],
-            [25000,  0.20, 1410],
-            [35000,  0.25, 2660],
-            [55000,  0.30, 4410],
-            [80000,  0.35, 7160],
-            [Infinity,0.45, 15160]
-        ];
-        for (const [limit, rate, deduct] of brackets) {
-            if (t <= limit) return t * rate - deduct;
-        }
+    const calcTax = (income, threshold) => {
+        if (income <= threshold) return 0;
+        const taxable = income - threshold;
+        const brackets = [[3000,0.03,0],[12000,0.1,210],[25000,0.2,1410],[35000,0.25,2660],[55000,0.3,4410],[80000,0.35,7160],[Infinity,0.45,15160]];
+        for (let [limit,rate,ded] of brackets) if (taxable <= limit) return taxable*rate - ded;
         return 0;
-    }
+    };
 
-    // ===== 渲染 =====
-    function render() {
-        upd();
-        cal();
-        summ();
-        chips();
-    }
+    const debounce = (fn, delay = 300) => {
+        let timer;
+        return (...args) => {
+            clearTimeout(timer);
+            timer = setTimeout(() => fn.apply(this, args), delay);
+        };
+    };
 
-    function upd() {
-        const s = data.settings;
+    const updateSettingsDisplay = () => {
+        const s = store.data.settings;
         document.getElementById('baseSalary').value = s.baseSalary;
         document.getElementById('divisor').value = s.divisor;
         document.getElementById('nightSubsidy').value = s.nightSubsidy;
@@ -456,705 +357,418 @@
         document.getElementById('deductHF').checked = s.deductHF;
         document.getElementById('taxThreshold').value = s.taxThreshold;
         document.getElementById('deductTax').checked = s.deductTax;
-        document.getElementById('hourlyRate').value = '¥' + hr().toFixed(2);
-        const c = cyc();
-        document.getElementById('cycleLabel').textContent = `${fmt(c.start)} ~ ${fmt(c.end)}`;
-    }
+        document.getElementById('hourlyRate').value = '¥' + hourlyRate().toFixed(2);
+        const cycle = getCycle();
+        document.getElementById('cycleLabel').textContent = `${formatDate(cycle.start)} ~ ${formatDate(cycle.end)}`;
+    };
 
-    function cal() {
-        const c = cyc();
-        const st = new Date(c.start);
-        const en = new Date(c.end);
-        const ds = [];
-        for (let d = new Date(st); d <= en; d.setDate(d.getDate() + 1)) {
-            ds.push(new Date(d));
-        }
-        const fd = ds[0].getDay();
-        const enYear = en.getFullYear();
-        const enMonth = en.getMonth();
-        document.getElementById('monthLabel').textContent = `${enYear}年${enMonth + 1}月`;
-
-        let h = '';
-        ['日', '一', '二', '三', '四', '五', '六'].forEach(d => {
-            h += `<div class="cal-day-name">${d}</div>`;
+    const renderCalendar = () => {
+        const cycle = getCycle(), start = new Date(cycle.start), end = new Date(cycle.end);
+        const days = [];
+        for (let d = new Date(start); d <= end; d.setDate(d.getDate()+1)) days.push(new Date(d));
+        const firstDay = days[0].getDay();
+        document.getElementById('monthLabel').textContent = `${end.getFullYear()}年${end.getMonth()+1}月`;
+        let html = '';
+        ['日','一','二','三','四','五','六'].forEach(d => html += `<div class="cal-day-name">${d}</div>`);
+        for (let i=0; i<firstDay; i++) html += '<div class="cal-cell other-month"></div>';
+        const todayStr = formatDate(new Date());
+        days.forEach(date => {
+            const dateStr = formatDate(date);
+            const dayRecords = store.data.records.filter(r => r.date === dateStr);
+            const totalHours = dayRecords.reduce((sum, r) => sum + (r.hours||0), 0);
+            const isHoliday = store.data.holidays.includes(dateStr);
+            const hasDouble = dayRecords.some(r => r.type==='double');
+            const hasLeave = dayRecords.some(r => r.type==='leave');
+            const hasNight = dayRecords.some(r => r.isNight);
+            let cellClass = 'cal-cell';
+            if (dateStr === todayStr) cellClass += ' today';
+            if (hasLeave) cellClass += ' leave';
+            else if (isHoliday) cellClass += ' holiday';
+            else if (hasDouble) cellClass += ' double';
+            let badgesHtml = '';
+            if (isHoliday) badgesHtml += '<span class="cal-badge" style="background:#fecaca;">节</span>';
+            if (hasDouble) badgesHtml += '<span class="cal-badge" style="background:#fef08a;">2倍</span>';
+            if (hasLeave) badgesHtml += '<span class="cal-badge" style="background:#e2e8f0;">休</span>';
+            if (!isHoliday && !hasDouble && !hasLeave && totalHours > 0) badgesHtml += '<span class="cal-badge" style="background:#bbf7d0;">班</span>';
+            if (hasNight && totalHours > 0) badgesHtml += '<span class="cal-badge" style="background:#bfdbfe;">夜</span>';
+            const hoursDisplay = totalHours > 0 ? totalHours.toFixed(1)+'h' : '';
+            html += `<div class="${cellClass}" data-date="${dateStr}">
+                <div class="cal-num">${date.getDate()}</div>
+                <div class="cal-badge-row">${badgesHtml||'&nbsp;'}</div>
+                <div class="cal-hours">${hoursDisplay||'&nbsp;'}</div>
+            </div>`;
         });
-        for (let i = 0; i < fd; i++) {
-            h += '<div class="cal-cell other-month"></div>';
-        }
+        document.getElementById('calendarDays').innerHTML = html;
+    };
 
-        const td = fmt(new Date());
-        ds.forEach(d => {
-            const ds2 = fmt(d);
-            const recs = data.records.filter(r => r.date === ds2);
-            const th = recs.reduce((s, r) => s + (r.hours || 0), 0);
-            const ih = data.holidays.includes(ds2);
-            const hd = recs.some(r => r.type === 'double');
-            const hl = recs.some(r => r.type === 'leave');
-            const hn = recs.some(r => r.isNight);
-
-            let cl = 'cal-cell';
-            if (ds2 === td) cl += ' today';
-            // 优先级: 休假 > 节假日 > 双倍
-            if (hl) cl += ' leave';
-            else if (ih) cl += ' holiday';
-            else if (hd) cl += ' double';
-
-            let bg = '';
-            if (ih) bg += '<span class="cal-badge" style="background:#fecaca;">节</span>';
-            if (hd) bg += '<span class="cal-badge" style="background:#fef08a;">2倍</span>';
-            if (hl) bg += '<span class="cal-badge" style="background:#e2e8f0;">休</span>';
-            if (!ih && !hd && !hl && th > 0) bg += '<span class="cal-badge" style="background:#bbf7d0;">班</span>';
-            if (hn && th > 0) bg += '<span class="cal-badge" style="background:#bfdbfe;">夜</span>';
-
-            const hd2 = th > 0 ? th.toFixed(1) + 'h' : '';
-            h += `<div class="${cl}" data-date="${ds2}" onclick="handleClick('${ds2}',event)" oncontextmenu="handleRightClick('${ds2}',event)"><div class="cal-num">${d.getDate()}</div><div class="cal-badge-row">${bg || '&nbsp;'}</div><div class="cal-hours">${hd2 || '&nbsp;'}</div></div>`;
-        });
-        document.getElementById('calendarDays').innerHTML = h;
-    }
-
-    function summ() {
-        const c = cyc();
-        const ss = fmt(c.start);
-        const se = fmt(c.end);
-        const recs = data.records.filter(r => r.date >= ss && r.date <= se);
-        const hh = hr();
-        const s = data.settings;
-
-        let tH = 0, nH = 0, oH = 0, dH = 0, hH = 0, tM = 0, tN = 0;
-        const wd = new Set();
-
-        recs.forEach(r => {
-            const b = bd(r);
-            const h = r.hours || 0;
-            tH += h;
-            nH += b.normal;
-            oH += b.overtime;
-            dH += b.double;
-            hH += b.holiday;
-            // 休假且非分段模式 → 无饭补/夜补
+    const renderSummary = () => {
+        const cycle = getCycle(), startStr = formatDate(cycle.start), endStr = formatDate(cycle.end);
+        const records = store.data.records.filter(r => r.date >= startStr && r.date <= endStr);
+        const rate = hourlyRate(), s = store.data.settings;
+        let totalHours = 0, normalHours = 0, overtimeHours = 0, doubleHours = 0, holidayHours = 0, mealTotal = 0, nightTotal = 0;
+        const workedDates = new Set();
+        records.forEach(r => {
+            const breakdown = breakdownRecord(r);
+            const hours = r.hours || 0;
+            totalHours += hours;
+            normalHours += breakdown.normal;
+            overtimeHours += breakdown.overtime;
+            doubleHours += breakdown.double;
+            holidayHours += breakdown.holiday;
             if (r.type !== 'leave' || r.splitMode) {
-                if (h >= 10) tM += s.meal10;
-                else if (h >= 8) tM += s.meal8;
-                if (r.isNight) tN += s.nightSubsidy;
-                if (h > 0) wd.add(r.date);
+                if (hours >= 10) mealTotal += s.meal10;
+                else if (hours >= 8) mealTotal += s.meal8;
+                if (r.isNight) nightTotal += s.nightSubsidy;
+                if (hours > 0) workedDates.add(r.date);
             }
         });
+        const daysWorked = workedDates.size;
+        const normalWage = normalHours * rate, overtimeWage = overtimeHours * rate * 1.5, doubleWage = doubleHours * rate * 2, holidayWage = holidayHours * rate * 3;
+        const wageTotal = normalWage + overtimeWage + doubleWage + holidayWage;
+        const subsidySum = store.data.customSubsidies.reduce((a,c) => a+c.amount, 0);
+        const gross = wageTotal + mealTotal + nightTotal + subsidySum;
+        const ssDeduction = s.deductSS ? s.ssBase * s.ssRate / 100 : 0;
+        const hfDeduction = s.deductHF ? s.hfBase * s.hfRate / 100 : 0;
+        const tax = s.deductTax ? calcTax(gross - ssDeduction - hfDeduction, s.taxThreshold) : 0;
+        const customDeductionSum = store.data.customDeductions.reduce((a,c) => a+c.amount, 0);
+        const net = gross - ssDeduction - hfDeduction - tax - customDeductionSum;
 
-        const dw = wd.size;
-        const nW = nH * hh;
-        const oW = oH * hh * 1.5;
-        const dW = dH * hh * 2;
-        const hW = hH * hh * 3;
-        const wT = nW + oW + dW + hW;
-        const subS = data.customSubsidies.reduce((a, c) => a + c.amount, 0);
-        const gr = wT + tM + tN + subS;
-        const ssD = s.deductSS ? s.ssBase * s.ssRate / 100 : 0;
-        const hfD = s.deductHF ? s.hfBase * s.hfRate / 100 : 0;
-        const taxable = gr - ssD - hfD;
-        const tax = s.deductTax ? tx(taxable, s.taxThreshold) : 0;
-        const cdS = data.customDeductions.reduce((a, c) => a + c.amount, 0);
-        const net = gr - ssD - hfD - tax - cdS;
+        document.getElementById('hoursSummaryArea').innerHTML = `
+            <div class="hs-item"><div class="hs-label">天数</div><div class="hs-value">${daysWorked}天</div></div>
+            <div class="hs-item"><div class="hs-label">总工时</div><div class="hs-value">${totalHours.toFixed(1)}h</div></div>
+            <div class="hs-item"><div class="hs-label">正常</div><div class="hs-value">${normalHours.toFixed(1)}h</div></div>
+            <div class="hs-item"><div class="hs-label">加班</div><div class="hs-value">${overtimeHours.toFixed(1)}h</div></div>
+            <div class="hs-item"><div class="hs-label">双倍</div><div class="hs-value">${doubleHours.toFixed(1)}h</div></div>
+            <div class="hs-item"><div class="hs-label">节日</div><div class="hs-value">${holidayHours.toFixed(1)}h</div></div>`;
 
-        document.getElementById('hoursSummaryArea').innerHTML =
-            `<div class="hs-item"><div class="hs-label">天数</div><div class="hs-value">${dw}天</div></div>` +
-            `<div class="hs-item"><div class="hs-label">总工时</div><div class="hs-value">${tH.toFixed(1)}h</div></div>` +
-            `<div class="hs-item"><div class="hs-label">正常</div><div class="hs-value">${nH.toFixed(1)}h</div></div>` +
-            `<div class="hs-item"><div class="hs-label">加班</div><div class="hs-value">${oH.toFixed(1)}h</div></div>` +
-            `<div class="hs-item"><div class="hs-label">双倍</div><div class="hs-value">${dH.toFixed(1)}h</div></div>` +
-            `<div class="hs-item"><div class="hs-label">节日</div><div class="hs-value">${hH.toFixed(1)}h</div></div>`;
-
-        let wageHTML = '';
-        wageHTML += `<div class="wage-item border-normal"><div class="wl">正常工资</div><div class="wv">¥${nW.toFixed(2)}</div></div>`;
-        wageHTML += `<div class="wage-item border-overtime"><div class="wl">加班工资</div><div class="wv">¥${oW.toFixed(2)}</div></div>`;
-        wageHTML += `<div class="wage-item border-double"><div class="wl">双倍工资</div><div class="wv">¥${dW.toFixed(2)}</div></div>`;
-        wageHTML += `<div class="wage-item border-holiday"><div class="wl">节假日工资</div><div class="wv">¥${hW.toFixed(2)}</div></div>`;
-        wageHTML += `<div class="wage-item border-meal"><div class="wl">饭补</div><div class="wv">¥${tM.toFixed(2)}</div></div>`;
-        wageHTML += `<div class="wage-item border-night"><div class="wl">夜班补贴</div><div class="wv">¥${tN.toFixed(2)}</div></div>`;
-        data.customSubsidies.forEach(c => {
-            wageHTML += `<div class="wage-item border-subsidy"><div class="wl">${escapeHtml(c.name)}</div><div class="wv">¥${c.amount.toFixed(2)}</div></div>`;
-        });
-        wageHTML += `<div class="wage-item border-deduct"><div class="wl">社保</div><div class="wv">-¥${ssD.toFixed(2)}</div></div>`;
-        wageHTML += `<div class="wage-item border-deduct"><div class="wl">公积金</div><div class="wv">-¥${hfD.toFixed(2)}</div></div>`;
-        if (s.deductTax) {
-            wageHTML += `<div class="wage-item border-deduct"><div class="wl">个税(简化)</div><div class="wv">-¥${tax.toFixed(2)}</div></div>`;
-        }
-        data.customDeductions.forEach(c => {
-            wageHTML += `<div class="wage-item border-deduct"><div class="wl">${escapeHtml(c.name)}</div><div class="wv">-¥${c.amount.toFixed(2)}</div></div>`;
-        });
-        wageHTML += `<div class="wage-item net"><div class="wl">实发工资</div><div class="wv">¥${net.toFixed(2)}</div></div>`;
-        document.getElementById('summaryContainer').innerHTML = wageHTML;
-    }
-
-    // ===== 补贴/扣款 chips =====
-    function chips() {
-        const subEl = document.getElementById('customSubsidyList');
-        if (data.customSubsidies.length === 0) {
-            subEl.innerHTML = '<span style="font-size:0.65rem;color:#94a3b8;">无</span>';
-        } else {
-            subEl.innerHTML = data.customSubsidies.map(c =>
-                `<span class="chip">${escapeHtml(c.name)} ¥${c.amount.toFixed(2)} <span class="del" onclick="removeItem('subsidy','${c.id}',event)" title="删除">×</span></span>`
-            ).join('');
-        }
-
-        const dedEl = document.getElementById('customDeductionList');
-        if (data.customDeductions.length === 0) {
-            dedEl.innerHTML = '<span style="font-size:0.65rem;color:#94a3b8;">无</span>';
-        } else {
-            dedEl.innerHTML = data.customDeductions.map(c =>
-                `<span class="chip">${escapeHtml(c.name)} ¥${c.amount.toFixed(2)} <span class="del" onclick="removeItem('deduction','${c.id}',event)" title="删除">×</span></span>`
-            ).join('');
-        }
-    }
-
-    window.addSubsidy = function() {
-        const n = document.getElementById('newSubsidyName').value.trim();
-        const a = parseFloat(document.getElementById('newSubsidyAmount').value);
-        if (!n) return alert('请输入补贴名称');
-        if (isNaN(a) || a < 0) return alert('请输入有效金额（≥0）');
-        data.customSubsidies.push({ id: genId('s'), name: n, amount: a });
-        document.getElementById('newSubsidyName').value = '';
-        document.getElementById('newSubsidyAmount').value = '';
-        save();
-        render();
-        showToast('✅ 补贴已添加');
+        document.getElementById('summaryContainer').innerHTML = `
+            <div class="wage-item border-normal"><div class="wl">正常工资</div><div class="wv">¥${normalWage.toFixed(2)}</div></div>
+            <div class="wage-item border-overtime"><div class="wl">加班工资</div><div class="wv">¥${overtimeWage.toFixed(2)}</div></div>
+            <div class="wage-item border-double"><div class="wl">双倍工资</div><div class="wv">¥${doubleWage.toFixed(2)}</div></div>
+            <div class="wage-item border-holiday"><div class="wl">节假日工资</div><div class="wv">¥${holidayWage.toFixed(2)}</div></div>
+            <div class="wage-item border-meal"><div class="wl">饭补</div><div class="wv">¥${mealTotal.toFixed(2)}</div></div>
+            <div class="wage-item border-night"><div class="wl">夜班补贴</div><div class="wv">¥${nightTotal.toFixed(2)}</div></div>
+            ${store.data.customSubsidies.map(c=>`<div class="wage-item border-subsidy"><div class="wl">${c.name}</div><div class="wv">¥${c.amount.toFixed(2)}</div></div>`).join('')}
+            <div class="wage-item border-deduct"><div class="wl">社保</div><div class="wv">-¥${ssDeduction.toFixed(2)}</div></div>
+            <div class="wage-item border-deduct"><div class="wl">公积金</div><div class="wv">-¥${hfDeduction.toFixed(2)}</div></div>
+            ${s.deductTax?`<div class="wage-item border-deduct"><div class="wl">个税</div><div class="wv">-¥${tax.toFixed(2)}</div></div>`:''}
+            ${store.data.customDeductions.map(c=>`<div class="wage-item border-deduct"><div class="wl">${c.name}</div><div class="wv">-¥${c.amount.toFixed(2)}</div></div>`).join('')}
+            <div class="wage-item net"><div class="wl">实发工资</div><div class="wv">¥${net.toFixed(2)}</div></div>`;
     };
 
-    window.addDeduction = function() {
-        const n = document.getElementById('newDeductionName').value.trim();
-        const a = parseFloat(document.getElementById('newDeductionAmount').value);
-        if (!n) return alert('请输入扣款名称');
-        if (isNaN(a) || a < 0) return alert('请输入有效金额（≥0）');
-        data.customDeductions.push({ id: genId('d'), name: n, amount: a });
-        document.getElementById('newDeductionName').value = '';
-        document.getElementById('newDeductionAmount').value = '';
-        save();
-        render();
-        showToast('✅ 扣款已添加');
+    const renderChips = () => {
+        document.getElementById('customSubsidyList').innerHTML = store.data.customSubsidies.map(c => `<span class="chip">${c.name} ¥${c.amount.toFixed(2)} <span class="del" onclick="App.removeItem('subsidy','${c.id}')">×</span></span>`).join('') || '<span style="font-size:0.65rem;color:#94a3b8;">无</span>';
+        document.getElementById('customDeductionList').innerHTML = store.data.customDeductions.map(c => `<span class="chip">${c.name} ¥${c.amount.toFixed(2)} <span class="del" onclick="App.removeItem('deduction','${c.id}')">×</span></span>`).join('') || '<span style="font-size:0.65rem;color:#94a3b8;">无</span>';
     };
 
-    window.removeItem = function(t, id, e) {
-        if (e) e.stopPropagation();
-        if (!confirm('确定删除？')) return;
-        if (t === 'subsidy') {
-            data.customSubsidies = data.customSubsidies.filter(c => c.id !== id);
-        } else {
-            data.customDeductions = data.customDeductions.filter(c => c.id !== id);
-        }
-        save();
-        render();
+    const fullRender = () => {
+        updateSettingsDisplay();
+        renderCalendar();
+        renderSummary();
+        renderChips();
     };
 
-    // ===== 节假日切换 =====
-    function toggleHoliday(ds) {
-        const i = data.holidays.indexOf(ds);
-        if (i >= 0) data.holidays.splice(i, 1);
-        else data.holidays.push(ds);
-        save();
-        render();
-    }
-
-    window.toggleHolidayFromMenu = function() {
-        if (menuDate) {
-            toggleHoliday(menuDate);
-            closeMenu();
-        }
+    const toggleHoliday = (dateStr) => {
+        const idx = store.data.holidays.indexOf(dateStr);
+        if (idx >= 0) store.data.holidays.splice(idx, 1);
+        else store.data.holidays.push(dateStr);
+        store.save();
+        fullRender();
     };
 
-    // 右键菜单（桌面端）
-    window.handleRightClick = function(ds, event) {
-        event.preventDefault();
-        toggleHoliday(ds);
-    };
-
-    // ===== 触摸长按 =====
-    // 长按阈值(ms)、允许的最大移动距离(px)
-    const LONG_PRESS_DELAY = 500;
-    const LONG_PRESS_SLOP = 12; // 手指可容忍的抖动范围
-    let longPressFired = false;   // 本次触摸是否已触发长按
-    let touchStartX = 0;
-    let touchStartY = 0;
-
-    function setupLongPress() {
-        const grid = document.getElementById('calendarDays');
-        if (!grid) return;
-
-        // 禁用 iOS 长按弹出系统菜单（选词/复制）
-        // 必须在 touchstart 中 preventDefault 才能阻止
-        grid.addEventListener('touchstart', function(e) {
-            const cell = e.target.closest('.cal-cell');
-            if (!cell || cell.classList.contains('other-month')) return;
-            const date = cell.dataset.date;
-            if (!date) return;
-
-            const touch = e.touches[0];
-            touchStartX = touch.clientX;
-            touchStartY = touch.clientY;
-            longPressFired = false;
-            clickSuppressed = false;
-
-            // 阻止 iOS 弹出文字选择/系统菜单
-            e.preventDefault();
-
-            longPressTimer = setTimeout(() => {
-                longPressFired = true;
-                clickSuppressed = true; // 抑制随后的 click
-                toggleHoliday(date);
-                if (navigator.vibrate) navigator.vibrate(50);
-                showToast('🏖️ 已切换节假日');
-            }, LONG_PRESS_DELAY);
-        }, { passive: false });
-
-        grid.addEventListener('touchmove', function(e) {
-            if (!longPressTimer) return;
-            const touch = e.touches[0];
-            const dx = Math.abs(touch.clientX - touchStartX);
-            const dy = Math.abs(touch.clientY - touchStartY);
-            // 只在移动超出容忍范围时才取消长按
-            if (dx > LONG_PRESS_SLOP || dy > LONG_PRESS_SLOP) {
-                clearTimeout(longPressTimer);
-                longPressTimer = null;
-            }
-        }, { passive: true });
-
-        function endTouch() {
-            clearTimeout(longPressTimer);
-            longPressTimer = null;
-            // 延迟重置 clickSuppressed，确保 click 事件已被处理
-            setTimeout(() => { clickSuppressed = false; }, 50);
-        }
-        grid.addEventListener('touchend', endTouch);
-        grid.addEventListener('touchcancel', endTouch);
-
-        // 禁用默认右键菜单（桌面端）
-        grid.addEventListener('contextmenu', function(e) {
-            if (e.target.closest('.cal-cell') && !e.target.closest('.other-month')) {
-                e.preventDefault();
-            }
-        });
-    }
-
-    // ===== 点击处理 =====
-    window.handleClick = function(ds, e) {
-        if (clickSuppressed || longPressFired) {
-            clickSuppressed = false;
-            longPressFired = false;
-            return; // 长按后忽略本次 click
-        }
-        e.stopPropagation();
-
-        const recs = data.records.filter(r => r.date === ds);
-        if (recs.length === 0) {
-            openNew(ds);
-            return;
-        }
-
-        menuDate = ds;
-        const hh = hr();
-        const m = document.getElementById('dayContextMenu');
-        document.getElementById('menuDateLabel').textContent = ds;
-
-        document.getElementById('menuRecordList').innerHTML = recs.map(r => {
-            const w = wg(r, hh);
-            const tn = { normal: '正常', double: '双倍', holiday: '节日', leave: '休假' }[r.type] || r.type;
-            const desc = r.splitMode
-                ? `分段 ${(r.hours || 0).toFixed(1)}h`
-                : `${(r.hours || 0).toFixed(1)}h ${tn}`;
-            const nightStr = r.isNight ? '🌙' : '';
-            return `<div class="ctx-item"><span>${escapeHtml(desc)} ${nightStr}</span><span class="ctx-wage">¥${w.toFixed(2)}</span><span class="ctx-actions"><button onclick="editMenu('${r.id}')" aria-label="编辑">✎</button><button onclick="delMenu('${r.id}')" aria-label="删除">🗑</button></span></div>`;
+    const showMenu = (dateStr, event) => {
+        menuDate = dateStr;
+        const dayRecords = store.data.records.filter(r => r.date === dateStr);
+        const rate = hourlyRate();
+        const menu = document.getElementById('dayContextMenu');
+        document.getElementById('menuDateLabel').textContent = dateStr;
+        document.getElementById('menuRecordList').innerHTML = dayRecords.map(r => {
+            const wage = calcWage(r, rate);
+            const typeName = { normal:'正常', double:'双倍', holiday:'节日', leave:'休假' }[r.type] || r.type;
+            const desc = r.splitMode ? `分段 ${(r.hours||0).toFixed(1)}h` : `${(r.hours||0).toFixed(1)}h ${typeName}`;
+            return `<div class="ctx-item"><span>${desc} ${r.isNight?'🌙':''}</span><span class="ctx-wage">¥${wage.toFixed(2)}</span><span class="ctx-actions"><button onclick="App.editRecord('${r.id}')">✎</button><button onclick="App.deleteRecord('${r.id}')">🗑</button></span></div>`;
         }).join('');
-
-        const isH = data.holidays.includes(ds);
-        document.getElementById('toggleHolidayMenu').innerHTML = isH ? '🏖️ 取消节假日' : '🏖️ 标记节假日';
-
-        m.style.display = 'flex';
-        const rect = e.target.getBoundingClientRect();
-        m.style.top = Math.min(rect.bottom + 4, window.innerHeight - 200) + 'px';
-        m.style.left = Math.min(rect.left, window.innerWidth - 200) + 'px';
-
+        document.getElementById('toggleHolidayMenu').innerHTML = store.data.holidays.includes(dateStr) ? '🏖️ 取消节假日' : '🏖️ 标记节假日';
+        const rect = event.target.getBoundingClientRect();
+        menu.style.top = Math.min(rect.bottom + 4, window.innerHeight - 200) + 'px';
+        menu.style.left = Math.min(rect.left, window.innerWidth - 200) + 'px';
+        menu.classList.add('active');
         bindMenuCloseEvents();
     };
 
-    function bindMenuCloseEvents() {
-        const close = () => closeMenu();
+    const hideMenu = () => {
+        document.getElementById('dayContextMenu').classList.remove('active');
+        menuDate = null;
+    };
+
+    const bindMenuCloseEvents = () => {
+        const close = () => hideMenu();
         document.addEventListener('touchmove', close, { once: true });
         window.addEventListener('scroll', close, { once: true });
         setTimeout(() => document.addEventListener('click', close, { once: true }), 10);
-    }
-
-    function closeMenu() {
-        document.getElementById('dayContextMenu').style.display = 'none';
-        menuDate = null;
-    }
-
-    window.editMenu = function(id) {
-        closeMenu();
-        openEdit(id);
     };
 
-    window.delMenu = function(id) {
-        if (!confirm('确定删除该记录？')) return;
-        data.records = data.records.filter(r => r.id !== id);
-        save();
-        render();
-        closeMenu();
-    };
-
-    // ===== 模态框 =====
-    function openNew(ds) {
-        document.getElementById('modalOverlay').classList.remove('hidden');
-        document.getElementById('modalDate').value = ds;
-        document.getElementById('editRecordId').value = '';
-        document.getElementById('modalTitle').textContent = `添加 (${ds})`;
-        document.getElementById('modalType').value = data.holidays.includes(ds) ? 'holiday' : 'normal';
-        document.getElementById('modalNight').checked = false;
-        document.getElementById('useSplitMode').checked = false;
-        document.getElementById('splitSection').classList.add('hidden');
-        document.getElementById('singleHoursGroup').classList.remove('hidden');
-        document.getElementById('hours1').value = '';
-        document.getElementById('rate1').value = '1';
-        document.getElementById('hours2').value = '';
-        document.getElementById('rate2').value = '1';
-        document.getElementById('modalHours').value = '';
-        updSplit();
-        setTimeout(() => document.getElementById('modalHours').focus(), 100);
-    }
-
-    function openEdit(id) {
-        const r = data.records.find(r => r.id === id);
-        if (!r) return;
-        document.getElementById('modalOverlay').classList.remove('hidden');
-        document.getElementById('modalDate').value = r.date;
-        document.getElementById('editRecordId').value = r.id;
-        document.getElementById('modalTitle').textContent = `编辑 (${r.date})`;
-        document.getElementById('modalType').value = r.type || 'normal';
-        document.getElementById('modalNight').checked = r.isNight || false;
-        document.getElementById('useSplitMode').checked = r.splitMode || false;
-        document.getElementById('splitSection').classList.toggle('hidden', !r.splitMode);
-        document.getElementById('singleHoursGroup').classList.toggle('hidden', !!r.splitMode);
-        document.getElementById('modalHours').value = r.hours || '';
-        document.getElementById('hours1').value = r.hours1 || 0;
-        document.getElementById('rate1').value = r.rate1 || 1;
-        document.getElementById('hours2').value = r.hours2 || 0;
-        document.getElementById('rate2').value = r.rate2 || 1;
-        updSplit();
-    }
-
-    function updSplit() {
-        const t = document.getElementById('modalType').value;
-        const n = document.getElementById('modalNight').checked;
-        const sr = document.getElementById('splitModeRow');
-        if (t === 'holiday' && n) {
-            sr.classList.remove('hidden');
+    const showModal = (title, record = null) => {
+        const overlay = document.getElementById('modalOverlay');
+        document.getElementById('modalTitle').textContent = title;
+        if (record) {
+            document.getElementById('editRecordId').value = record.id;
+            document.getElementById('modalDate').value = record.date;
+            document.getElementById('modalType').value = record.type || 'normal';
+            document.getElementById('modalNight').checked = record.isNight || false;
+            document.getElementById('useSplitMode').checked = record.splitMode || false;
+            document.getElementById('modalHours').value = record.hours;
+            document.getElementById('hours1').value = record.hours1 || 0;
+            document.getElementById('rate1').value = record.rate1 || 1;
+            document.getElementById('hours2').value = record.hours2 || 0;
+            document.getElementById('rate2').value = record.rate2 || 1;
         } else {
-            sr.classList.add('hidden');
+            document.getElementById('editRecordId').value = '';
+            document.getElementById('modalDate').value = menuDate || formatDate(new Date());
+            document.getElementById('modalType').value = store.data.holidays.includes(menuDate) ? 'holiday' : 'normal';
+            document.getElementById('modalNight').checked = false;
             document.getElementById('useSplitMode').checked = false;
-            document.getElementById('splitSection').classList.add('hidden');
-            document.getElementById('singleHoursGroup').classList.remove('hidden');
+            document.getElementById('modalHours').value = '';
+            document.getElementById('hours1').value = '';
+            document.getElementById('rate1').value = '1';
+            document.getElementById('hours2').value = '';
+            document.getElementById('rate2').value = '1';
         }
-    }
-
-    document.getElementById('modalType').addEventListener('change', updSplit);
-    document.getElementById('modalNight').addEventListener('change', updSplit);
-    document.getElementById('useSplitMode').addEventListener('change', function() {
-        const s = this.checked;
-        document.getElementById('splitSection').classList.toggle('hidden', !s);
-        document.getElementById('singleHoursGroup').classList.toggle('hidden', s);
-    });
-
-    window.closeModal = function() {
-        document.getElementById('modalOverlay').classList.add('hidden');
+        updateSplitVisibility();
+        overlay.classList.add('active');
     };
 
-    // Esc 关闭弹窗
-    document.addEventListener('keydown', function(e) {
-        if (e.key === 'Escape') {
-            window.closeModal();
-            closeMenu();
-        }
-    });
+    const hideModal = () => {
+        document.getElementById('modalOverlay').classList.remove('active');
+    };
 
-    // 点击遮罩关闭
-    document.getElementById('modalOverlay').addEventListener('click', function(e) {
-        if (e.target === this) window.closeModal();
-    });
-
-    // ===== 保存记录（含完整校验）=====
-    window.saveRecord = function() {
-        const dt = document.getElementById('modalDate').value;
-        const sm = document.getElementById('useSplitMode').checked;
-        const ei = document.getElementById('editRecordId').value;
-        const in2 = document.getElementById('modalNight').checked;
-
-        let h = 0, h1 = 0, r1 = 1, h2 = 0, r2 = 1, tp = 'normal';
-
-        if (sm) {
-            h1 = parseFloat(document.getElementById('hours1').value) || 0;
-            r1 = parseFloat(document.getElementById('rate1').value) || 1;
-            h2 = parseFloat(document.getElementById('hours2').value) || 0;
-            r2 = parseFloat(document.getElementById('rate2').value) || 1;
-
-            if (h1 < 0 || h2 < 0) return alert('工时不能为负数');
-            if (h1 > MAX_HOURS_PER_SEGMENT || h2 > MAX_HOURS_PER_SEGMENT) return alert(`每段工时不能超过 ${MAX_HOURS_PER_SEGMENT} 小时`);
-            h = h1 + h2;
-            if (h <= 0) return alert('分段工时总和必须大于 0');
-            if (h > MAX_HOURS) return alert(`总工时不能超过 ${MAX_HOURS} 小时`);
-            tp = 'normal';
+    const updateSplitVisibility = () => {
+        const type = document.getElementById('modalType').value;
+        const night = document.getElementById('modalNight').checked;
+        const splitRow = document.getElementById('splitModeRow');
+        const splitSection = document.getElementById('splitSection');
+        const singleGroup = document.getElementById('singleHoursGroup');
+        if (type === 'holiday' && night) {
+            splitRow.classList.remove('hidden');
         } else {
-            tp = document.getElementById('modalType').value;
-            if (tp === 'leave') {
-                h = 0;
-                // 休假强制清除夜班
-            } else {
-                h = parseFloat(document.getElementById('modalHours').value);
-                if (isNaN(h)) return alert('请输入有效工时');
-                if (h < 0) return alert('工时不能为负数');
-                if (h > MAX_HOURS) return alert(`工时不能超过 ${MAX_HOURS} 小时`);
-            }
+            splitRow.classList.add('hidden');
+            document.getElementById('useSplitMode').checked = false;
+            splitSection.classList.add('hidden');
+            singleGroup.classList.remove('hidden');
         }
-
-        // 休假时强制 isNight=false
-        const isNight = tp === 'leave' ? false : in2;
-
-        const rec = {
-            id: ei || genId('r'),
-            date: dt,
-            hours: h,
-            splitMode: sm,
-            hours1: h1,
-            rate1: r1,
-            hours2: h2,
-            rate2: r2,
-            type: tp,
-            isNight: isNight
-        };
-
-        if (ei) {
-            const i = data.records.findIndex(r => r.id === ei);
-            if (i >= 0) data.records[i] = rec;
-        } else {
-            data.records.push(rec);
-        }
-        save();
-        window.closeModal();
-        render();
-        showToast(ei ? '✅ 记录已更新' : '✅ 记录已保存');
     };
 
-    // ===== 设置 =====
-    window.saveSettings = function() {
-        const s = data.settings;
-        s.baseSalary = parseFloat(document.getElementById('baseSalary').value) || 0;
-        s.divisor = parseFloat(document.getElementById('divisor').value) || 1;
-        s.nightSubsidy = parseFloat(document.getElementById('nightSubsidy').value) || 0;
-        s.meal8 = parseFloat(document.getElementById('meal8').value) || 0;
-        s.meal10 = parseFloat(document.getElementById('meal10').value) || 0;
-        s.ssBase = parseFloat(document.getElementById('ssBase').value) || 0;
-        s.ssRate = parseFloat(document.getElementById('ssRate').value) || 0;
-        s.hfBase = parseFloat(document.getElementById('hfBase').value) || 0;
-        s.hfRate = parseFloat(document.getElementById('hfRate').value) || 0;
-        s.deductSS = document.getElementById('deductSS').checked;
-        s.deductHF = document.getElementById('deductHF').checked;
-        s.taxThreshold = parseFloat(document.getElementById('taxThreshold').value) || 0;
-        s.deductTax = document.getElementById('deductTax').checked;
-        save();
-        render();
-    };
-
-    window.toggleSettings = function() {
-        const p = document.getElementById('settingsPanel');
-        p.classList.toggle('open');
-        document.getElementById('settingsArrow').textContent = p.classList.contains('open') ? '▲' : '▼';
-    };
-
-    // ===== 导出（含 BOM）=====
-    window.exportRecords = function() {
-        const c = cyc();
-        const recs = data.records
-            .filter(r => r.date >= fmt(c.start) && r.date <= fmt(c.end))
-            .sort((a, b) => a.date.localeCompare(b.date));
-        const hh = hr();
-
-        let t = `📅 ${fmt(c.start)} ~ ${fmt(c.end)}\n💵 底薪:${data.settings.baseSalary} 天数:${data.settings.divisor} 时薪:¥${hh.toFixed(2)}\n\n`;
-        t += '日期\t工时\t正常\t加班\t双倍\t节日\t工资\t饭补\t夜补\n';
-        recs.forEach(r => {
-            const b = bd(r);
-            const w = wg(r, hh);
-            const h = r.hours || 0;
-            const m = h >= 10 ? data.settings.meal10 : (h >= 8 ? data.settings.meal8 : 0);
-            const n = r.isNight ? data.settings.nightSubsidy : 0;
-            t += `${r.date}\t${h.toFixed(1)}\t${b.normal.toFixed(1)}\t${b.overtime.toFixed(1)}\t${b.double.toFixed(1)}\t${b.holiday.toFixed(1)}\t¥${w.toFixed(2)}\t¥${m}\t¥${n}\n`;
+    const exportText = () => {
+        const cycle = getCycle();
+        const records = store.data.records.filter(r => r.date >= formatDate(cycle.start) && r.date <= formatDate(cycle.end));
+        const rate = hourlyRate();
+        let text = `📅 结算周期：${formatDate(cycle.start)} 至 ${formatDate(cycle.end)}\n💵 底薪：${store.data.settings.baseSalary}  计薪天数：${store.data.settings.divisor}  时薪：¥${rate.toFixed(2)}\n\n`;
+        text += `日期\t\t总工时\t正常\t加班\t双倍\t节日\t工资\t饭补\t夜补\n`;
+        records.sort((a,b) => a.date.localeCompare(b.date)).forEach(r => {
+            const breakdown = breakdownRecord(r);
+            const wage = calcWage(r, rate);
+            const hours = r.hours || 0;
+            const meal = hours >= 10 ? store.data.settings.meal10 : (hours >= 8 ? store.data.settings.meal8 : 0);
+            const night = r.isNight ? store.data.settings.nightSubsidy : 0;
+            text += `${r.date}\t${hours.toFixed(1)}\t${breakdown.normal.toFixed(1)}\t${breakdown.overtime.toFixed(1)}\t${breakdown.double.toFixed(1)}\t${breakdown.holiday.toFixed(1)}\t¥${wage.toFixed(2)}\t¥${meal}\t¥${night}\n`;
         });
-        t += `\n--- 汇总 ---\n${document.getElementById('summaryContainer').innerText}`;
-
-        // UTF-8 BOM 防止 Windows 记事本乱码
-        const blob = new Blob(['\ufeff' + t], { type: 'text/plain;charset=utf-8' });
+        text += `\n--- 工资明细 ---\n${document.getElementById('summaryContainer').innerText}`;
+        const blob = new Blob([text], { type: 'text/plain' });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
-        a.download = `工资_${fmt(c.start)}_${fmt(c.end)}.txt`;
+        a.download = `工资明细_${formatDate(cycle.start)}_${formatDate(cycle.end)}.txt`;
         a.click();
-        URL.revokeObjectURL(a.href);
-        showToast('✅ 已导出');
     };
 
-    // ===== 复制汇总 =====
-    window.copySummary = function() {
-        const text = document.getElementById('summaryContainer').innerText;
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(text).then(() => showToast('✅ 已复制到剪贴板'));
-        } else {
-            // 降级方案
-            const ta = document.createElement('textarea');
-            ta.value = text;
-            document.body.appendChild(ta);
-            ta.select();
-            try { document.execCommand('copy'); showToast('✅ 已复制'); } catch(e) { alert('复制失败，请手动复制'); }
-            document.body.removeChild(ta);
-        }
-    };
-
-    // ===== 备份导出/导入 =====
-    window.exportBackup = function() {
-        const blob = new Blob(['\ufeff' + JSON.stringify(data, null, 2)], { type: 'application/json;charset=utf-8' });
+    const exportBackup = () => {
+        const backupData = {
+            settings: store.data.settings,
+            customSubsidies: store.data.customSubsidies,
+            customDeductions: store.data.customDeductions,
+            records: store.data.records,
+            holidays: store.data.holidays,
+            cycleOffset: store.data.cycleOffset
+        };
+        const json = JSON.stringify(backupData, null, 2);
+        const blob = new Blob([json], { type: 'application/json' });
         const a = document.createElement('a');
-        const ts = fmt(new Date());
         a.href = URL.createObjectURL(blob);
-        a.download = `工资数据备份_${ts}.json`;
+        a.download = `工资完整备份_${formatDate(new Date())}.json`;
         a.click();
-        URL.revokeObjectURL(a.href);
-        showToast('✅ 备份已导出');
     };
 
-    window.importBackup = function() {
-        document.getElementById('importFile').click();
-    };
-
-    window.handleImportFile = function(event) {
-        const file = event.target.files[0];
+    const importBackup = (fileInput) => {
+        const file = fileInput.files[0];
         if (!file) return;
-        const reader = new FileReader();
-        reader.onload = function(e) {
-            try {
-                // 去除 BOM 后解析
-                let text = e.target.result;
-                if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
-                const imported = JSON.parse(text);
-                if (!confirm('导入将覆盖当前所有数据，确定继续？')) return;
-                data = { ...D(), ...imported };
-                // 确保记录有 id
-                data.records = (data.records || []).map(r => ({ ...r, id: r.id || genId('r') }));
-                save();
-                render();
-                showToast('✅ 数据已导入');
-            } catch(err) {
-                alert('导入失败：文件格式不正确\n' + err.message);
-            }
-        };
-        reader.readAsText(file, 'utf-8');
-        event.target.value = ''; // 允许重复选择同一文件
-    };
-
-    // ===== 清空所有数据 =====
-    window.clearAllData = function() {
-        if (!confirm('⚠️ 确定清空所有数据？此操作不可恢复！')) return;
-        if (!confirm('再次确认：所有记录、节假日、设置都将重置！')) return;
-        data = D();
-        save();
-        render();
-        showToast('✅ 数据已清空');
-    };
-
-    // ===== PWA: Service Worker 注册 =====
-    function registerSW() {
-        if (!('serviceWorker' in navigator)) return;
-        const swCode = `
-            const CACHE = 'salary-cal-v1';
-            self.addEventListener('install', e => self.skipWaiting());
-            self.addEventListener('activate', e => self.clients.claim());
-            self.addEventListener('fetch', e => {
-                e.respondWith(
-                    fetch(e.request).catch(() => caches.match(e.request).then(r => r || new Response('离线模式',{headers:{'Content-Type':'text/plain'}})))
-                );
-            });
-        `;
-        const blob = new Blob([swCode], { type: 'application/javascript' });
-        const swUrl = URL.createObjectURL(blob);
-        navigator.serviceWorker.register(swUrl).catch(err => console.log('[SW] 注册失败(可能是 file:// 协议):', err.message));
-    }
-
-    // ===== PWA: 安装提示 =====
-    let deferredPrompt = null;
-    function setupInstallPrompt() {
-        window.addEventListener('beforeinstallprompt', (e) => {
-            e.preventDefault();
-            deferredPrompt = e;
-            showInstallBanner();
-        });
-
-        window.addEventListener('appinstalled', () => {
-            deferredPrompt = null;
-            hideInstallBanner();
-            showToast('✅ 应用已安装');
-        });
-    }
-
-    function showInstallBanner() {
-        if (document.getElementById('installBanner')) return;
-        const banner = document.createElement('div');
-        banner.id = 'installBanner';
-        banner.style.cssText = 'position:fixed;top:0;left:0;right:0;background:var(--primary);color:#fff;padding:8px 14px;font-size:0.78rem;display:flex;justify-content:space-between;align-items:center;z-index:3000;box-shadow:0 2px 8px rgba(0,0,0,0.15);';
-        banner.innerHTML = '<span>📱 可安装为独立应用</span><span><button id="installBtn" style="background:rgba(255,255,255,0.2);border:1px solid rgba(255,255,255,0.4);color:#fff;padding:4px 12px;border-radius:6px;cursor:pointer;font-size:0.72rem;margin-right:6px;">安装</button><button id="dismissInstall" style="background:transparent;border:none;color:rgba(255,255,255,0.8);cursor:pointer;font-size:1rem;">✕</button></span>';
-        document.body.appendChild(banner);
-        document.getElementById('installBtn').addEventListener('click', async () => {
-            if (deferredPrompt) {
-                deferredPrompt.prompt();
-                const { outcome } = await deferredPrompt.userChoice;
-                if (outcome === 'accepted') console.log('[PWA] 用户接受安装');
-                deferredPrompt = null;
-                hideInstallBanner();
-            }
-        });
-        document.getElementById('dismissInstall').addEventListener('click', () => {
-            hideInstallBanner();
-            localStorage.setItem('installDismissed', '1');
-        });
-        // 检查是否已关闭
-        if (localStorage.getItem('installDismissed') === '1') {
-            hideInstallBanner();
+        if (!confirm('导入备份将覆盖当前所有数据（包括设置、补贴、扣款和所有记录），确定继续吗？')) {
+            fileInput.value = '';
+            return;
         }
-    }
-
-    function hideInstallBanner() {
-        const b = document.getElementById('installBanner');
-        if (b) b.remove();
-    }
-
-    // ===== 在线/离线检测 =====
-    function setupOnlineDetection() {
-        const update = () => {
-            if (navigator.onLine) {
-                document.body.classList.remove('offline');
-            } else {
-                document.body.classList.add('offline');
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            try {
+                const json = JSON.parse(e.target.result);
+                if (json.settings && json.records && json.holidays !== undefined) {
+                    store.data = {
+                        ...defaultData(),
+                        settings: { ...defaultData().settings, ...json.settings },
+                        customSubsidies: json.customSubsidies || [],
+                        customDeductions: json.customDeductions || [],
+                        records: json.records || [],
+                        holidays: json.holidays || [],
+                        cycleOffset: json.cycleOffset || 0
+                    };
+                    store.save();
+                    fullRender();
+                    alert('数据恢复成功！');
+                } else {
+                    throw new Error('数据格式不正确');
+                }
+            } catch (e) {
+                alert('导入失败：文件格式错误');
+                console.error(e);
+            } finally {
+                fileInput.value = '';
             }
         };
-        window.addEventListener('online', update);
-        window.addEventListener('offline', update);
-        update();
-    }
+        reader.readAsText(file);
+    };
 
-    // ===== 初始化 =====
-    load();
-    render();
+    const App = {
+        shiftCycle: (delta) => { store.data.cycleOffset += delta; store.save(); fullRender(); },
+        resetCycle: () => { store.data.cycleOffset = 0; store.save(); fullRender(); },
+        toggleSettings: () => {
+            const panel = document.getElementById('settingsPanel');
+            panel.classList.toggle('open');
+            document.getElementById('settingsArrow').textContent = panel.classList.contains('open') ? '▲' : '▼';
+        },
+        debouncedSaveSettings: debounce(() => {
+            const s = store.data.settings;
+            s.baseSalary = +document.getElementById('baseSalary').value || 5000;
+            s.divisor = +document.getElementById('divisor').value || 21.75;
+            s.nightSubsidy = +document.getElementById('nightSubsidy').value || 10;
+            s.meal8 = +document.getElementById('meal8').value || 0;
+            s.meal10 = +document.getElementById('meal10').value || 0;
+            s.ssBase = +document.getElementById('ssBase').value || 4246;
+            s.ssRate = +document.getElementById('ssRate').value || 10.4;
+            s.hfBase = +document.getElementById('hfBase').value || 2100;
+            s.hfRate = +document.getElementById('hfRate').value || 5;
+            s.deductSS = document.getElementById('deductSS').checked;
+            s.deductHF = document.getElementById('deductHF').checked;
+            s.taxThreshold = +document.getElementById('taxThreshold').value || 5000;
+            s.deductTax = document.getElementById('deductTax').checked;
+            store.save();
+            fullRender();
+        }, 300),
+        addSubsidy: () => {
+            const name = document.getElementById('newSubsidyName').value.trim();
+            const amount = +document.getElementById('newSubsidyAmount').value;
+            if (!name || isNaN(amount) || amount < 0) return alert('请输入有效名称和金额');
+            store.data.customSubsidies.push({ id: 's_' + Date.now(), name, amount });
+            document.getElementById('newSubsidyName').value = '';
+            document.getElementById('newSubsidyAmount').value = '';
+            store.save();
+            fullRender();
+        },
+        addDeduction: () => {
+            const name = document.getElementById('newDeductionName').value.trim();
+            const amount = +document.getElementById('newDeductionAmount').value;
+            if (!name || isNaN(amount) || amount < 0) return alert('请输入有效名称和金额');
+            store.data.customDeductions.push({ id: 'd_' + Date.now(), name, amount });
+            document.getElementById('newDeductionName').value = '';
+            document.getElementById('newDeductionAmount').value = '';
+            store.save();
+            fullRender();
+        },
+        removeItem: (type, id) => {
+            if (type === 'subsidy') store.data.customSubsidies = store.data.customSubsidies.filter(c => c.id !== id);
+            else store.data.customDeductions = store.data.customDeductions.filter(c => c.id !== id);
+            store.save();
+            fullRender();
+        },
+        toggleHolidayFromMenu: () => { if (menuDate) { toggleHoliday(menuDate); hideMenu(); } },
+        editRecord: (id) => { hideMenu(); const record = store.data.records.find(r => r.id === id); if (record) showModal('编辑记录', record); },
+        deleteRecord: (id) => { if (!confirm('确定删除？')) return; store.data.records = store.data.records.filter(r => r.id !== id); store.save(); fullRender(); hideMenu(); },
+        closeModal: hideModal,
+        saveRecord: () => {
+            const date = document.getElementById('modalDate').value;
+            const splitMode = document.getElementById('useSplitMode').checked;
+            const editId = document.getElementById('editRecordId').value;
+            let hours = 0, hours1 = 0, rate1 = 1, hours2 = 0, rate2 = 1, type = 'normal';
+            const isNight = document.getElementById('modalNight').checked;
+            if (splitMode) {
+                hours1 = parseFloat(document.getElementById('hours1').value) || 0;
+                rate1 = +document.getElementById('rate1').value;
+                hours2 = parseFloat(document.getElementById('hours2').value) || 0;
+                rate2 = +document.getElementById('rate2').value;
+                hours = hours1 + hours2;
+                type = 'normal';
+            } else {
+                type = document.getElementById('modalType').value;
+                if (type === 'leave') { hours = 0; }
+                else { hours = parseFloat(document.getElementById('modalHours').value); if (isNaN(hours) || hours < 0) return alert('请输入有效工时'); }
+            }
+            const record = { id: editId || 'r_' + Date.now(), date, hours, splitMode, hours1, rate1, hours2, rate2, type, isNight };
+            if (editId) { const idx = store.data.records.findIndex(r => r.id === editId); if (idx >= 0) store.data.records[idx] = record; }
+            else { store.data.records.push(record); }
+            store.save(); hideModal(); fullRender();
+        },
+        exportText,
+        exportBackup,
+        importBackup
+    };
 
-    // 确保设置面板初始为收起状态
+    window.App = App;
+
+    const calendarGrid = document.getElementById('calendarDays');
+    calendarGrid.addEventListener('click', (e) => {
+        const cell = e.target.closest('.cal-cell');
+        if (!cell || cell.classList.contains('other-month')) return;
+        const dateStr = cell.dataset.date;
+        if (!dateStr) return;
+        const dayRecords = store.data.records.filter(r => r.date === dateStr);
+        if (dayRecords.length === 0) {
+            menuDate = dateStr;
+            showModal('添加记录');
+        } else {
+            showMenu(dateStr, e);
+        }
+    });
+
+    const setupLongPress = () => {
+        calendarGrid.addEventListener('touchstart', (e) => {
+            const cell = e.target.closest('.cal-cell');
+            if (!cell || cell.classList.contains('other-month')) return;
+            const dateStr = cell.dataset.date;
+            if (!dateStr) return;
+            longPressStartPos = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+            longPressTimer = setTimeout(() => {
+                toggleHoliday(dateStr);
+                e.preventDefault();
+            }, 500);
+        }, { passive: false });
+
+        calendarGrid.addEventListener('touchend', () => { clearTimeout(longPressTimer); });
+        calendarGrid.addEventListener('touchmove', (e) => {
+            if (!longPressTimer) return;
+            const dx = e.touches[0].clientX - longPressStartPos.x;
+            const dy = e.touches[0].clientY - longPressStartPos.y;
+            if (Math.abs(dx) > 5 || Math.abs(dy) > 5) { clearTimeout(longPressTimer); }
+        });
+    };
+
+    document.getElementById('modalType').addEventListener('change', updateSplitVisibility);
+    document.getElementById('modalNight').addEventListener('change', updateSplitVisibility);
+    document.getElementById('useSplitMode').addEventListener('change', function() {
+        const split = this.checked;
+        document.getElementById('splitSection').classList.toggle('hidden', !split);
+        document.getElementById('singleHoursGroup').classList.toggle('hidden', split);
+    });
+
+    fullRender();
     document.getElementById('settingsPanel').classList.remove('open');
     document.getElementById('settingsArrow').textContent = '▼';
-
     setupLongPress();
-    setupOnlineDetection();
-    setupInstallPrompt();
-    registerSW();
-
 })();
 </script>
 </body>
